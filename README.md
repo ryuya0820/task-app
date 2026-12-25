@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# task-app
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Laravel + Vue（Inertia）+ Docker で作る学習用のタスク管理アプリ。
 
-## About Laravel
+## 環境構築メモ（WSL + Docker）
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+次に新しいPCで環境を作るとき用の手順メモ。
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### 1. WSLにUbuntuを入れる（PowerShell）
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+wsl -l -v                    # 入っているLinuxを確認（docker-desktop だけなら作業用がない）
+wsl --install -d Ubuntu      # 作業用のUbuntuを入れる（ユーザー名・パスワードを決める）
+wsl --set-default Ubuntu     # 標準をUbuntuにする
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+- `docker-desktop` は Docker Desktop が裏で使う Linux。人が作業する場所ではない。
+- VS Code は左下の青いボタン →「ディストリビューションを使用してWSLに接続」→ Ubuntu。
+- コードは OneDrive の中に置かない（vendor・node_modules の同期で重くなる）。WSL の中（`~/dev`）に置くとDockerも速い。
 
-## Contributing
+### 2. Docker Desktop と Ubuntu をつなぐ
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Docker Desktop 右上の歯車 →「Resources」→「WSL integration」→ Ubuntu をオン →「Apply & restart」
+- つないだあとは VS Code のターミナルを開き直す（開き直さないと `docker.sock` の Permission denied が出る）
+- 確認：`docker -v`
+- Docker のログインで「既存のアカウントがある」エラーが出たら、Google/GitHub ボタンではなくメールとパスワードで一度ログインする。
 
-## Code of Conduct
+### 3. PHPを入れずにLaravelを作る
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+mkdir ~/dev && cd ~/dev
+docker run --rm -v $(pwd):/app -w /app composer create-project laravel/laravel task-app
+sudo chown -R $USER:$USER task-app   # コンテナで作るとrootの持ち物になるので自分に変える
+```
 
-## Security Vulnerabilities
+| 部分 | 意味 |
+|---|---|
+| `docker run` | コンテナを起動する |
+| `--rm` | 終わったらコンテナを自動で消す |
+| `-v $(pwd):/app` | 今のフォルダとコンテナ内の `/app` をつなぐ（作ったものが手元に残る） |
+| `-w /app` | コンテナ内で `/app` に移動してから作業する |
+| `composer` | 使うイメージ（PHPとComposerが入った公式イメージ） |
+| `create-project laravel/laravel task-app` | Composerに Laravel を task-app という名前で作らせる |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 4. Gitの初期設定と最初のコミット
 
-## License
+```bash
+cd task-app
+git config --global user.name "名前"
+git config --global user.email "GitHubに登録しているメールアドレス"
+git init
+git add .
+git commit -m "first commit"
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 5. GitHubにSSHでつなぐ
+
+```bash
+ssh-keygen -t ed25519 -C "GitHubのメールアドレス"   # 質問は全部Enter
+cat ~/.ssh/id_ed25519.pub                           # 表示された1行をコピー
+```
+
+- GitHub 右上のアイコン →「Settings」→「SSH and GPG keys」→「New SSH key」に貼り付け（タイトル例：WSL Ubuntu）
+- 接続確認：`ssh -T git@github.com`
+  - 「Are you sure you want to continue connecting」には `yes` と3文字打つ（Enterだけだと Host key verification failed になる）
+  - `Hi ○○!` と出れば成功
+- トークン方式より SSH のほうが楽（有効期限がない）
+
+### 6. GitHubのリポジトリにプッシュ
+
+GitHub のリポジトリは README・.gitignore・ライセンスなしの空で作っておく。
+
+```bash
+git remote add origin git@github.com:ユーザー名/task-app.git   # 「Code」→「SSH」のURL
+git branch -M main          # 今のブランチ名を main に変える（新しく作るのではない）
+git push -u origin main     # -u を付けたので次からは git push / git pull だけでよい
+```
