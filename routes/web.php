@@ -10,4 +10,4 @@ Route::get('/', function () {
     ]);
 });
 
-Route::resource('tasks', TaskController::class)->except('show');
+Route::resource( 'tasks',TaskController::class )->except('show');
