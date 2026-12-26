@@ -20,6 +20,7 @@ docker compose exec app php artisan test --filter=test_name
 docker compose exec app php artisan test tests/Feature/ExampleTest.php
 docker compose exec app vendor/bin/pint               # format (add --test to only check)
 docker compose exec app composer require vendor/package
+./e2e/run.sh                                         # browser E2E tests (args go to `playwright test`, e.g. -g 削除)
 docker compose exec node npm run build                # production build
 docker compose exec node npm install -D package
 ```
@@ -34,7 +35,8 @@ Node runs only in the `node` service, which runs `npm install` and the Vite dev 
 - Development uses MySQL 8.4: `.env.example` matches the credentials in `compose.yaml`. MySQL's port is not published to the host.
 - Inertia SSR is disabled in both `vite.config.js` and `AppServiceProvider`, because PHP and Node run in separate containers.
 - `tests/TestCase.php` calls `withoutVite()`, so tests need no built assets.
-- Tests use in-memory SQLite (`phpunit.xml`), not MySQL, so MySQL-specific SQL in migrations or queries can behave differently in tests.
+- E2E tests (`e2e/`, Playwright) run in a separate Compose project (`compose.e2e.yaml`) with its own MySQL and built assets. Source is copied into the image, not mounted, so it never touches the dev database or `public/hot`. Keep the Playwright version identical in `e2e/Dockerfile` and `e2e/package.json`.
+- PHPUnit tests use in-memory SQLite (`phpunit.xml`), not MySQL, so MySQL-specific SQL in migrations or queries can behave differently in tests.
 - Sessions, cache and queue all use the `database` driver, so the app needs migrations to have run. No queue worker runs in Compose; queued jobs wait until `php artisan queue:work` is run.
 - `.npmrc` sets `ignore-scripts=true`, so npm packages' install scripts do not run.
 
