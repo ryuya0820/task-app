@@ -2,6 +2,33 @@
 
 Laravel + Vue（Inertia）+ Docker で作る学習用のタスク管理アプリ。
 
+## 起動手順
+
+Docker だけあれば動く（PHP・Composer・Node はコンテナの中で動かす）。
+
+### 初回
+
+```bash
+git clone git@github.com:ryuya0820/task-app.git && cd task-app
+cp .env.example .env
+docker compose run --rm app composer install
+docker compose run --rm app php artisan key:generate
+docker compose run --rm app php artisan migrate
+docker compose up -d
+```
+
+### 2回目から
+
+```bash
+docker compose up -d      # 起動
+docker compose stop       # 停止
+```
+
+- アプリ：http://localhost:8000
+- `node` コンテナが `npm install` と Vite の開発サーバー（5173番）を動かすので、Vue ファイルの変更はすぐブラウザに反映される。初回は `npm install` が終わるまで少し待つ。
+- 画面が真っ白なときは `docker compose logs node` を見る。
+- 本番用のビルド：`docker compose exec node npm run build`
+
 ## 環境構築メモ（WSL + Docker）
 
 次に新しいPCで環境を作るとき用の手順メモ。
