@@ -29,6 +29,23 @@ docker compose stop       # 停止
 - 画面が真っ白なときは `docker compose logs node` を見る。
 - 本番用のビルド：`docker compose exec node npm run build`
 
+## E2Eテスト（Playwright）
+
+ブラウザで実際に画面を操作して、タスクの登録・一覧・編集・削除を確かめる。Docker だけあれば動く。
+
+```bash
+./e2e/run.sh              # 準備・実行・後片付けをまとめて行う
+./e2e/run.sh -g 削除      # 名前に「削除」を含むテストだけ実行
+./e2e/run.sh --debug -g 全項目   # ブラウザを表示し、1操作ずつ進める
+```
+
+- 初回はブラウザ入りのイメージ（数GB）をダウンロードするので時間がかかる。
+- 専用のDBを使うので、開発用のタスクは変わらない。開発環境を起動したままでも、止めていても動く。
+- `--debug` では Chrome と Playwright Inspector のウィンドウが出る。Inspector の「Step over」で1操作ずつ進み、`Ctrl + C` でやめる（Windows の WSL で確認）。
+- 失敗すると、スクリーンショットとトレース（操作の記録）が `e2e/output/` に残る（次に実行すると消える）。
+  - 結果のまとめ：`e2e/output/report/index.html` をブラウザで開く
+  - トレース：`trace.zip` を https://trace.playwright.dev に読み込ませると、1操作ずつ画面を見られる
+
 ## 環境構築メモ（WSL + Docker）
 
 次に新しいPCで環境を作るとき用の手順メモ。

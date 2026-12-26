@@ -1,0 +1,55 @@
+# E2Eテスト専用の環境。./e2e/run.sh から使う。
+# 開発環境（compose.yaml）とはコンテナもDBも別なので、開発用のタスクには影響しない。
+services:
+  # アプリのイメージの土台。開発環境と同じ Dockerfile を使う（ビルドするだけで起動しない）
+  app-base:
+    build: ./docker/app
+    profiles: [build-only]
+
+  # サービス名を app にすると http://app になり、Chromium が .app ドメインとみなして https に変えてしまう
+  laravel:
+    build:
+      context: .
+      dockerfile: docker/e2e/app.Dockerfile
+      additional_contexts:
+        app-base: service:app-base
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 1s
+      retries: 60
+
+  playwright:
+    build: ./e2e
+    init: true
+    shm_size: 1gb
+    # 結果のファイルが root の持ち物にならないよう、実行した人のIDで動かす
+    user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
+    environment:
+      HOME: /tmp
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      BASE_URL: http://laravel:8000
+    volumes:
+      - ./e2e/output:/e2e/output
+    depends_on:
+      laravel:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: task_app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+    # データをメモリに置き、終わったら消えるようにする
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      # 初期化中の仮サーバーに反応しないよう、TCP（127.0.0.1）で確かめる
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uapp", "-psecret"]
+      interval: 1s
+      retries: 60

@@ -1,0 +1,178 @@
+import { expect, test } from '@playwright/test';
+import { addTask, clearTasks } from './db.js';
+
+const field = {
+    title: (page) => page.getByLabel('タイトル（必須）'),
+    description: (page) => page.getByLabel('説明'),
+    status: (page) => page.getByLabel('状態'),
+    dueDate: (page) => page.getByLabel('期限'),
+};
+
+// 見出しを除いた、タスクの行
+const rows = (page) => page.locator('tbody').getByRole('row');
+const rowOf = (page, title) => rows(page).filter({ has: page.getByRole('cell', { name: title, exact: true }) });
+
+// 一覧に、この内容がこの順番で表示されていることを確かめる
+async function expectTasks(page, tasks) {
+    await expect(page).toHaveURL('/tasks');
+    await expect(rows(page)).toHaveCount(tasks.length);
+
+    for (const [index, cells] of tasks.entries()) {
+        for (const [column, text] of cells.entries()) {
+            await expect(rows(page).nth(index).getByRole('cell').nth(column)).toHaveText(text);
+        }
+    }
+}
+
+test.beforeEach(clearTasks);
+
+test.describe('一覧', () => {
+    test('0件のときは、その旨が表示される', async ({ page }) => {
+        await page.goto('/tasks');
+
+        await expect(page.getByText('タスクはまだありません。')).toBeVisible();
+    });
+
+    test('タイトル・状態・期限が新しい順に表示される', async ({ page }) => {
+        // 追加した順（IDの順）とその逆のどちらとも違う並びにして、作成日時で並ぶことを確かめる
+        await addTask({ title: '中間', status: 'todo', created_at: '2026-01-02 00:00:00' });
+        await addTask({ title: '新しい', status: 'done', due_date: '2026-02-03', created_at: '2026-01-03 00:00:00' });
+        await addTask({ title: '古い', status: 'in_progress', created_at: '2026-01-01 00:00:00' });
+
+        await page.goto('/tasks');
+
+        await expectTasks(page, [
+            ['新しい', '完了', '2026-02-03'],
+            ['中間', '未着手', 'なし'],
+            ['古い', '進行中', 'なし'],
+        ]);
+    });
+});
+
+test.describe('登録', () => {
+    test('全項目を入力して登録できる', async ({ page }) => {
+        await page.goto('/tasks');
+        await page.getByRole('link', { name: 'タスクを登録' }).click();
+
+        await field.title(page).fill('買い物');
+        await field.description(page).fill('牛乳を買う');
+        await field.status(page).selectOption('進行中');
+        await field.dueDate(page).fill('2026-02-03');
+        await page.getByRole('button', { name: '登録' }).click();
+
+        await expectTasks(page, [['買い物', '進行中', '2026-02-03']]);
+
+        // 説明は一覧に出ないので、編集画面で確かめる
+        await rowOf(page, '買い物').getByRole('link', { name: '編集' }).click();
+        await expect(field.description(page)).toHaveValue('牛乳を買う');
+    });
+
+    test('タイトルだけで登録すると、未着手・期限なしになる', async ({ page }) => {
+        await page.goto('/tasks/create');
+        await field.title(page).fill('買い物');
+        await page.getByRole('button', { name: '登録' }).click();
+
+        await expectTasks(page, [['買い物', '未着手', 'なし']]);
+    });
+
+    test('タイトルが空だとエラーが表示され、ほかの入力が残る', async ({ page }) => {
+        await page.goto('/tasks/create');
+        await field.description(page).fill('牛乳を買う');
+        await field.status(page).selectOption('完了');
+        await field.dueDate(page).fill('2026-02-03');
+        await page.getByRole('button', { name: '登録' }).click();
+
+        await expect(page.getByText('タイトルを入力してください。')).toBeVisible();
+        await expect(page).toHaveURL('/tasks/create');
+        await expect(field.description(page)).toHaveValue('牛乳を買う');
+        await expect(field.status(page)).toHaveValue('done');
+        await expect(field.dueDate(page)).toHaveValue('2026-02-03');
+    });
+
+    test('期限が入力途中だと送信されない', async ({ page }) => {
+        const posts = [];
+        page.on('request', (request) => {
+            if (request.method() === 'POST') {
+                posts.push(request.postDataJSON());
+            }
+        });
+
+        await page.goto('/tasks/create');
+        await field.title(page).fill('買い物');
+        // 年月日のうち1か所だけ入力する
+        await field.dueDate(page).pressSequentially('1');
+        expect(await field.dueDate(page).evaluate((input) => input.validity.badInput)).toBe(true);
+        await page.getByRole('button', { name: '登録' }).click();
+        await expect(page).toHaveURL('/tasks/create');
+
+        // 期限を直して登録し直す。途中の状態で送信されていれば、2回送信されたことになる
+        await field.dueDate(page).fill('2026-02-03');
+        await page.getByRole('button', { name: '登録' }).click();
+
+        await expectTasks(page, [['買い物', '未着手', '2026-02-03']]);
+        expect(posts).toHaveLength(1);
+    });
+});
+
+test.describe('編集', () => {
+    test.beforeEach(async ({ page }) => {
+        await addTask({ title: '買い物', description: '牛乳を買う', status: 'in_progress', due_date: '2026-02-03' });
+        await page.goto('/tasks');
+        await rowOf(page, '買い物').getByRole('link', { name: '編集' }).click();
+    });
+
+    test('現在の値が入っている', async ({ page }) => {
+        await expect(field.title(page)).toHaveValue('買い物');
+        await expect(field.description(page)).toHaveValue('牛乳を買う');
+        await expect(field.status(page)).toHaveValue('in_progress');
+        await expect(field.dueDate(page)).toHaveValue('2026-02-03');
+    });
+
+    test('更新すると一覧に反映される', async ({ page }) => {
+        await field.title(page).fill('掃除');
+        await field.status(page).selectOption('完了');
+        await field.dueDate(page).fill('2026-03-04');
+        await page.getByRole('button', { name: '更新' }).click();
+
+        await expectTasks(page, [['掃除', '完了', '2026-03-04']]);
+    });
+
+    test('タイトルを空にすると更新できない', async ({ page }) => {
+        await field.title(page).fill('');
+        await page.getByRole('button', { name: '更新' }).click();
+
+        await expect(page.getByText('タイトルを入力してください。')).toBeVisible();
+
+        await page.goto('/tasks');
+        await expectTasks(page, [['買い物', '進行中', '2026-02-03']]);
+    });
+});
+
+test.describe('削除', () => {
+    test.beforeEach(async ({ page }) => {
+        await addTask({ title: '残すタスク' });
+        await addTask({ title: '消すタスク' });
+        await page.goto('/tasks');
+    });
+
+    test('確認でキャンセルすると残る', async ({ page }) => {
+        let message;
+        page.once('dialog', (dialog) => {
+            message = dialog.message();
+            return dialog.dismiss();
+        });
+        await rowOf(page, '消すタスク').getByRole('button', { name: '削除' }).click();
+        expect(message).toBe('「消すタスク」を削除しますか？');
+
+        // 画面だけでなくDBにも残っていることを、開き直して確かめる
+        await page.reload();
+        await expectTasks(page, [['消すタスク'], ['残すタスク']]);
+    });
+
+    test('確認でOKすると、そのタスクだけが消える', async ({ page }) => {
+        page.once('dialog', (dialog) => dialog.accept());
+        await rowOf(page, '消すタスク').getByRole('button', { name: '削除' }).click();
+
+        await expectTasks(page, [['残すタスク']]);
+    });
+});
