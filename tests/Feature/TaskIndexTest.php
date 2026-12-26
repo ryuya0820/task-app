@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\TaskStatus;
+use App\Models\Task;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class TaskIndexTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_index_shows_title_status_and_due_date(): void
+    {
+        $task = Task::factory()->create([
+            'title' => '買い物',
+            'status' => TaskStatus::InProgress,
+            'due_date' => '2026-01-02',
+        ]);
+
+        $this->get('/tasks')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Tasks/Index')
+                ->has('tasks', 1)
+                ->where('tasks.0.id', $task->id)
+                ->where('tasks.0.title', '買い物')
+                ->where('tasks.0.status', 'in_progress')
+                ->where('tasks.0.due_date', '2026-01-02')
+                ->where('statuses', [
+                    ['value' => 'todo', 'label' => '未着手'],
+                    ['value' => 'in_progress', 'label' => '進行中'],
+                    ['value' => 'done', 'label' => '完了'],
+                ]));
+    }
+
+    public function test_index_orders_tasks_by_newest_first(): void
+    {
+        // IDの順番と作成日時の順番をずらし、作成日時で並ぶことを確かめる
+        $newest = Task::factory()->create(['created_at' => '2026-01-03 00:00:00']);
+        $oldest = Task::factory()->create(['created_at' => '2026-01-01 00:00:00']);
+        $middle = Task::factory()->create(['created_at' => '2026-01-02 00:00:00']);
+
+        $this->get('/tasks')->assertInertia(fn (Assert $page) => $page
+            ->where('tasks.0.id', $newest->id)
+            ->where('tasks.1.id', $middle->id)
+            ->where('tasks.2.id', $oldest->id));
+    }
+
+    public function test_index_puts_later_task_first_when_created_at_the_same_time(): void
+    {
+        $this->freezeSecond();
+        $first = Task::factory()->create();
+        $second = Task::factory()->create();
+
+        $this->get('/tasks')->assertInertia(fn (Assert $page) => $page
+            ->where('tasks.0.id', $second->id)
+            ->where('tasks.1.id', $first->id));
+    }
+
+    public function test_index_can_be_displayed_without_tasks(): void
+    {
+        $this->get('/tasks')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Tasks/Index')
+                ->has('tasks', 0));
+    }
+}
