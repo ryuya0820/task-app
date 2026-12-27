@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A task management app built for learning: Laravel 13 + Vue (Inertia) + Docker, developed on WSL. The README is a Japanese environment-setup memo written for repeating the setup on a new PC.
 
-Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`); login does not exist yet, so tasks are not tied to users.
+Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Tasks are not tied to users yet, so every logged-in user sees the same tasks (#11).
 
 ## Commands
 
@@ -35,9 +35,10 @@ CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on e
 
 - `docker/app/Dockerfile` builds PHP 8.4 CLI, and the app is served by `php artisan serve` (no nginx or FPM). The repo is bind-mounted at `/var/www/html`. The container runs as UID 1000 so that generated files belong to the host user.
 - Development uses MySQL 8.4: `.env.example` matches the credentials in `compose.yaml`. MySQL's port is not published to the host.
+- `HandleInertiaRequests` encrypts Inertia's browser history only on HTTPS or localhost. Browsers cannot encrypt elsewhere, and enabling it there breaks page navigation. The `auth.user` prop it shares reaches every page, so keep it to what the screen shows.
 - Inertia SSR is disabled in both `vite.config.js` and `AppServiceProvider`, because PHP and Node run in separate containers.
 - `tests/TestCase.php` calls `withoutVite()`, so tests need no built assets.
-- E2E tests (`e2e/`, Playwright) run in a separate Compose project (`compose.e2e.yaml`) with its own MySQL and built assets. Source is copied into the image, not mounted, so it never touches the dev database or `public/hot`. Keep the Playwright version identical in `e2e/Dockerfile` and `e2e/package.json`.
+- E2E tests (`e2e/`, Playwright) run in a separate Compose project (`compose.e2e.yaml`) with its own MySQL and built assets. Source is copied into the image, not mounted, so it never touches the dev database or `public/hot`. `auth.setup.js` registers a user first, and `tasks.spec.js` reuses its saved login. Keep the Playwright version identical in `e2e/Dockerfile` and `e2e/package.json`.
 - PHPUnit tests use in-memory SQLite (`phpunit.xml`), not MySQL, so MySQL-specific SQL in migrations or queries can behave differently in tests.
 - Sessions, cache and queue all use the `database` driver, so the app needs migrations to have run. No queue worker runs in Compose; queued jobs wait until `php artisan queue:work` is run.
 - `.npmrc` sets `ignore-scripts=true`, so npm packages' install scripts do not run.

@@ -24,14 +24,14 @@ docker compose up -d      # 起動
 docker compose stop       # 停止
 ```
 
-- アプリ：http://localhost:8000
+- アプリ：http://localhost:8000 （タスクを使うには、右上の「ユーザー登録」から登録してログインする）
 - `node` コンテナが `npm install` と Vite の開発サーバー（5173番）を動かすので、Vue ファイルの変更はすぐブラウザに反映される。初回は `npm install` が終わるまで少し待つ。
 - 画面が真っ白なときは `docker compose logs node` を見る。
 - 本番用のビルド：`docker compose exec node npm run build`
 
 ## E2Eテスト（Playwright）
 
-ブラウザで実際に画面を操作して、タスクの登録・一覧・編集・削除を確かめる。Docker だけあれば動く。
+ブラウザで実際に画面を操作して、ユーザー登録・ログイン・ログアウトと、タスクの登録・一覧・編集・削除を確かめる。Docker だけあれば動く。
 
 ```bash
 ./e2e/run.sh              # 準備・実行・後片付けをまとめて行う
@@ -40,6 +40,7 @@ docker compose stop       # 停止
 ```
 
 - 初回はブラウザ入りのイメージ（数GB）をダウンロードするので時間がかかる。
+- どのテストを選んでも、最初にテスト用のユーザーを登録する `[setup]` が動く。`--debug` のときは、これを Inspector の「Resume」で先に進める。
 - 専用のDBを使うので、開発用のタスクは変わらない。開発環境を起動したままでも、止めていても動く。
 - `--debug` では Chrome と Playwright Inspector のウィンドウが出る。Inspector の「Step over」で1操作ずつ進み、`Ctrl + C` でやめる（Windows の WSL で確認）。
 - 失敗すると、スクリーンショットとトレース（操作の記録）が `e2e/output/` に残る（次に実行すると消える）。

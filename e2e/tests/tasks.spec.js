@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { addTask, clearTasks } from './db.js';
+import { authFile } from './users.js';
+
+// ログインした状態で始める
+test.use({ storageState: authFile });
 
 const field = {
     title: (page) => page.getByLabel('タイトル（必須）'),

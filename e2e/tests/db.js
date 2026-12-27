@@ -25,3 +25,5 @@ export const addTask = ({ title, description = null, status = 'todo', due_date =
             [title, description, status, due_date, created_at, created_at],
         ),
     );
+
+export const clearUsers = () => withDb((db) => db.query('TRUNCATE TABLE users'));

@@ -18,4 +18,8 @@ export default defineConfig({
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
     },
+    projects: [
+        { name: 'setup', testMatch: 'auth.setup.js' },
+        { name: 'e2e', dependencies: ['setup'] },
+    ],
 });
