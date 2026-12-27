@@ -62,6 +62,23 @@ PR を作るかプッシュすると、PHPUnit・Pint・E2E が自動で実行�
 
 - E2E が失敗したときは、実行結果のページ（Summary）の一番下にある「Artifacts」から `e2e-output` をダウンロードすると、スクリーンショットとトレースを見られる（7日で消える）。
 
+## AWSの構成（Terraform）
+
+`infra/` に、AWSに作るものを Terraform で書いている。今は東京リージョンの VPC 1つだけ。Terraform と AWS CLI は、コンテナではなく WSL に直接入れて使う。
+
+```bash
+aws sts get-caller-identity   # どのAWSアカウントで操作するかを確認
+cd infra
+terraform init                # 最初の1回と、プロバイダーの版を変えたとき
+terraform plan                # 何が作られ、変わり、消えるかを確認（AWSは変わらない）
+terraform apply               # AWSに反映（内容を確認して yes と打つ）
+terraform destroy             # 作ったものをすべて消す（内容を確認して yes と打つ）
+```
+
+- 作るものによっては料金がかかる。使い終わったら `terraform destroy` で消す。
+- `terraform.tfstate` は、Terraform が何を作ったかの記録。消すと作ったものを管理できなくなる。秘密情報が入ることがあるので、Git には入れない。
+- `.terraform.lock.hcl` は、プロバイダーの版をそろえるためのファイルなので、Git に入れる。
+
 ## 環境構築メモ（WSL + Docker）
 
 次に新しいPCで環境を作るとき用の手順メモ。

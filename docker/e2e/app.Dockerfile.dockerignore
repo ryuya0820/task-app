@@ -18,5 +18,6 @@ storage/inertia-devtools
 # アプリの動作に関係なく、変わるたびにビルドし直しになるもの
 .claude
 e2e
+infra
 tests
 *.md
