@@ -46,6 +46,21 @@ docker compose stop       # 停止
   - 結果のまとめ：`e2e/output/report/index.html` をブラウザで開く
   - トレース：`trace.zip` を https://trace.playwright.dev に読み込ませると、1操作ずつ画面を見られる
 
+## 自動テスト（GitHub Actions）
+
+PR を作るかプッシュすると、PHPUnit・Pint・E2E が自動で実行される。`main` に変更が入ったときも実行される。設定は `.github/workflows/ci.yml`。
+
+- 結果は PR の画面の下のほうに出る。失敗したものの名前を押すと、ログを見られる。
+- 失敗したときは、同じものを手元で実行して調べる。
+
+| 失敗したもの | 手元で実行するコマンド |
+|---|---|
+| PHPUnit | `docker compose exec app php artisan test` |
+| Pint | `docker compose exec app vendor/bin/pint`（書式を自動で直す。直したらコミットする） |
+| E2E | `./e2e/run.sh` |
+
+- E2E が失敗したときは、実行結果のページ（Summary）の一番下にある「Artifacts」から `e2e-output` をダウンロードすると、スクリーンショットとトレースを見られる（7日で消える）。
+
 ## 環境構築メモ（WSL + Docker）
 
 次に新しいPCで環境を作るとき用の手順メモ。

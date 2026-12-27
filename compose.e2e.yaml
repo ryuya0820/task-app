@@ -1,10 +1,10 @@
 # E2Eテスト専用の環境。./e2e/run.sh から使う。
 # 開発環境（compose.yaml）とはコンテナもDBも別なので、開発用のタスクには影響しない。
 services:
-  # アプリのイメージの土台。開発環境と同じ Dockerfile を使う（ビルドするだけで起動しない）
+  # アプリのイメージの土台。開発環境と同じ Dockerfile を使う。ビルドするだけで、run.sh からは起動しない
+  # （profiles を付けると、GitHub Actions の Docker Compose 2.38 では土台に指定できずエラーになる）
   app-base:
     build: ./docker/app
-    profiles: [build-only]
 
   # サービス名を app にすると http://app になり、Chromium が .app ドメインとみなして https に変えてしまう
   laravel:

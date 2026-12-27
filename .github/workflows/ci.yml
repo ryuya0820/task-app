@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 同じPRに続けてプッシュしたら古い実行を止める（main はコミットごとに最後まで実行する）
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # 片方が失敗しても、もう片方を最後まで実行する
+      fail-fast: false
+      matrix:
+        include:
+          - name: PHPUnit
+            command: php artisan test
+          - name: Pint
+            command: vendor/bin/pint --test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # 開発環境と同じイメージ。コンテナがファイルを書けるよう、実行ユーザーのIDを合わせる
+      - name: PHPのイメージをビルド
+        run: docker build --build-arg UID="$(id -u)" -t task-app-php docker/app
+
+      - name: パッケージをインストール
+        run: |
+          cp .env.example .env
+          docker run --rm -v "$PWD:/var/www/html" task-app-php \
+            sh -c "composer install --no-interaction --no-progress && php artisan key:generate"
+
+      - name: ${{ matrix.name }} を実行
+        run: docker run --rm -v "$PWD:/var/www/html" task-app-php ${{ matrix.command }}
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: E2E を実行
+        run: ./e2e/run.sh
+
+      - name: スクリーンショットとトレースを保存
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-output
+          path: e2e/output/
+          if-no-files-found: ignore
+          retention-days: 7

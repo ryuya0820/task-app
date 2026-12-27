@@ -29,6 +29,8 @@ When running non-interactively, use `docker compose exec -T`.
 
 Node runs only in the `node` service, which runs `npm install` and the Vite dev server on startup. The `app` image has no Node, so `composer setup` and `composer dev` do not work there.
 
+CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on every PR and on pushes to `main`, using `docker/app/Dockerfile` and `./e2e/run.sh`.
+
 ## Environment
 
 - `docker/app/Dockerfile` builds PHP 8.4 CLI, and the app is served by `php artisan serve` (no nginx or FPM). The repo is bind-mounted at `/var/www/html`. The container runs as UID 1000 so that generated files belong to the host user.
