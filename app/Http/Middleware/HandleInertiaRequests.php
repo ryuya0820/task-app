@@ -53,7 +53,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // 全画面に渡る値なので、画面に出す名前だけにする
             'auth' => [
-                'user' => fn () => $request->user()?->only('name'),
+                'user' => fn () => $request->user()?->only('id', 'name', 'email'),
             ],
         ];
     }
