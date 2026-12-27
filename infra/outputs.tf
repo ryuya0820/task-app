@@ -1,6 +1,6 @@
 # terraform output で表示できる。秘密の値そのものは出さない
-output "ecr_repository_url" {
-  value = aws_ecr_repository.app.repository_url
+output "ecr_repository_urls" {
+  value = { for name, repository in aws_ecr_repository.main : name => repository.repository_url }
 }
 
 output "rds_endpoint" {

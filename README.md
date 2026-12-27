@@ -64,15 +64,15 @@ PR を作るかプッシュすると、PHPUnit・Pint・E2E が自動で実行�
 
 ## AWSの構成（Terraform）
 
-`infra/` に、AWSに作るものを Terraform で書いている。Terraform と AWS CLI は、コンテナではなく WSL に直接入れて使う。アプリをAWSで動かすための土台だけで、アプリはまだ動かない。
+`infra/` に、AWSに作るものを Terraform で書いている。Terraform と AWS CLI は、コンテナではなく WSL に直接入れて使う。アプリ自体は、この土台の上に ecspresso でデプロイする（次の章）。
 
 | ファイル | 作るもの |
 |---|---|
 | `network.tf` | VPC、サブネット（2つのAZにパブリックとプライベートを1つずつ）、インターネットゲートウェイ |
-| `security_groups.tf` | 通信の許可。RDS には、ECSタスクからの3306番だけがつながる |
-| `ecr.tf` | アプリのイメージの置き場所。新しい10個だけ残る |
+| `security_groups.tf` | 通信の許可。アプリは決めた接続元だけが開け、RDS には ECSタスクからの3306番だけがつながる |
+| `ecr.tf` | nginx と PHP-FPM のイメージの置き場所。それぞれ新しい10個だけ残る |
 | `rds.tf` | MySQL 8.4（`db.t4g.micro`）。パスワードは RDS が作り、Secrets Manager に入る |
-| `ecs.tf` | ECSクラスター |
+| `ecs.tf` | ECSクラスター、ログの置き場所（14日で消える）、起動に使う権限 |
 | `secrets.tf` | `APP_KEY` の入れ物。値は手で入れる |
 
 NATゲートウェイは固定料金がかかるので使わない。ECSタスクはパブリックサブネットに置き、パブリックIPでインターネットに出る。
@@ -86,8 +86,8 @@ terraform apply               # AWSに反映（内容を確認して yes と打�
 terraform destroy             # 作ったものをすべて消す（内容を確認して yes と打つ）
 ```
 
-- 動かし続けると、1か月で約22ドルかかる（2026年12月時点。無料枠と税は含まない）。ほとんどは RDS なので、使わないときは `terraform destroy` で消す。
-- `terraform destroy` をすると、RDS のデータも ECR のイメージも残らない。
+- 土台だけで1か月に約22ドル、アプリも動かすと約37ドルかかる（2026年12月時点。無料枠と税は含まない）。使わないときは消す。
+- `terraform destroy` をすると、RDS のデータも ECR のイメージも残らない。アプリが動いているときは、先に「すべて消す」の手順でアプリを消す。
 - `terraform.tfstate` は、Terraform が何を作ったかの記録。消すと作ったものを管理できなくなる。秘密情報が入ることがあるので、Git には入れない。
 - `.terraform.lock.hcl` は、プロバイダーの版をそろえるためのファイルなので、Git に入れる。
 
@@ -100,6 +100,71 @@ terraform destroy             # 作ったものをすべて消す（内容を確
 (umask 077; docker compose exec -T app php artisan key:generate --show --no-ansi | tr -d '\r\n' > /tmp/app-key)
 aws secretsmanager put-secret-value --secret-id task-app/app-key --secret-string file:///tmp/app-key
 rm /tmp/app-key
+```
+
+## AWSへのデプロイ（ecspresso）
+
+1つの ECSタスクで nginx と PHP-FPM の2つのコンテナを動かす。土台は Terraform、アプリの動かし方は [ecspresso](https://github.com/kayac/ecspresso)（v3）で管理する。
+
+| 場所 | 役割 |
+|---|---|
+| `docker/prod/` | 本番用イメージ。nginx が画面のファイルを返し、PHP の処理だけを PHP-FPM に渡す |
+| `deploy/app.jsonnet` | アプリのタスク定義（どのイメージを、どの設定で動かすか） |
+| `deploy/migrate.jsonnet` | マイグレーション用のタスク定義 |
+| `deploy/service.jsonnet` | サービスの定義（いくつ、どのサブネットで動かすか） |
+
+DBのパスワードと `APP_KEY` は、タスク定義に置き場所だけを書き、起動するときに ECS が Secrets Manager から読む。
+
+### 初回
+
+HTTPS がなくパスワードが暗号化されずに送られるので、開ける接続元を自分のIPアドレスだけにする。`terraform.tfvars` は Git に入れない。
+
+```bash
+# 1. 自分のIPアドレスを許可して、土台を作る
+cd infra
+echo "allowed_cidrs = [\"$(curl -4 -s https://checkip.amazonaws.com)/32\"]" > terraform.tfvars
+terraform apply
+cd ..
+```
+
+2. 上の「`APP_KEY` を入れる」を行う。
+
+3. 下の「更新」と同じ手順でデプロイする。
+
+### 更新
+
+変更をコミットしてから、`task-app` のフォルダで実行する。
+
+```bash
+./deploy/push.sh                  # イメージを作って ECR に送る
+export IMAGE_TAG=...              # push.sh の最後に表示された行を実行する
+ecspresso --config deploy/ecspresso.yml run --task-def=deploy/migrate.jsonnet   # マイグレーション
+ecspresso --config deploy/ecspresso.yml deploy
+./deploy/url.sh                   # URLを表示する（デプロイのたびに変わる）
+```
+
+新しいタスクが起動に失敗し続けると、自動で前の版に戻る。
+
+### ログを見る
+
+```bash
+aws logs tail /ecs/task-app --since 10m                                   # すべて
+aws logs tail /ecs/task-app --since 10m --log-stream-name-prefix nginx    # アクセスログ
+aws logs tail /ecs/task-app --since 10m --log-stream-name-prefix app      # Laravel のエラー
+```
+
+### 困ったとき
+
+- **画面が開かない**：自分のIPアドレスが変わっていることがある。初回の手順1をもう一度行う。
+- **急に500エラーになった**：DBのパスワードが変わった可能性がある。RDS が7日ごとに自動で変えるが、ECS が値を読むのは起動するときだけなので、タスクを入れ替える。`ecspresso --config deploy/ecspresso.yml refresh`
+
+### すべて消す
+
+アプリが残っていると `terraform destroy` が失敗するので、先にアプリを消す。
+
+```bash
+ecspresso --config deploy/ecspresso.yml delete --terminate
+cd infra && terraform destroy
 ```
 
 ## 環境構築メモ（WSL + Docker）
