@@ -1,5 +1,15 @@
-resource "aws_ecr_repository" "app" {
-  name = "task-app"
+locals {
+  # nginx と PHP-FPM のイメージを、別々のリポジトリに置く
+  repositories = {
+    app   = "task-app"
+    nginx = "task-app-nginx"
+  }
+}
+
+resource "aws_ecr_repository" "main" {
+  for_each = local.repositories
+
+  name = each.value
 
   # イメージが残っていても terraform destroy で消せるようにする
   force_delete = true
@@ -9,8 +19,10 @@ resource "aws_ecr_repository" "app" {
   }
 }
 
-resource "aws_ecr_lifecycle_policy" "app" {
-  repository = aws_ecr_repository.app.name
+resource "aws_ecr_lifecycle_policy" "main" {
+  for_each = aws_ecr_repository.main
+
+  repository = each.value.name
 
   policy = jsonencode({
     rules = [{

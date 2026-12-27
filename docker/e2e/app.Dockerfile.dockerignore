@@ -17,6 +17,7 @@ storage/framework/views/*
 storage/inertia-devtools
 # アプリの動作に関係なく、変わるたびにビルドし直しになるもの
 .claude
+deploy
 e2e
 infra
 tests
