@@ -64,7 +64,18 @@ PR を作るかプッシュすると、PHPUnit・Pint・E2E が自動で実行�
 
 ## AWSの構成（Terraform）
 
-`infra/` に、AWSに作るものを Terraform で書いている。今は東京リージョンの VPC 1つだけ。Terraform と AWS CLI は、コンテナではなく WSL に直接入れて使う。
+`infra/` に、AWSに作るものを Terraform で書いている。Terraform と AWS CLI は、コンテナではなく WSL に直接入れて使う。アプリをAWSで動かすための土台だけで、アプリはまだ動かない。
+
+| ファイル | 作るもの |
+|---|---|
+| `network.tf` | VPC、サブネット（2つのAZにパブリックとプライベートを1つずつ）、インターネットゲートウェイ |
+| `security_groups.tf` | 通信の許可。RDS には、ECSタスクからの3306番だけがつながる |
+| `ecr.tf` | アプリのイメージの置き場所。新しい10個だけ残る |
+| `rds.tf` | MySQL 8.4（`db.t4g.micro`）。パスワードは RDS が作り、Secrets Manager に入る |
+| `ecs.tf` | ECSクラスター |
+| `secrets.tf` | `APP_KEY` の入れ物。値は手で入れる |
+
+NATゲートウェイは固定料金がかかるので使わない。ECSタスクはパブリックサブネットに置き、パブリックIPでインターネットに出る。
 
 ```bash
 aws sts get-caller-identity   # どのAWSアカウントで操作するかを確認
@@ -75,9 +86,21 @@ terraform apply               # AWSに反映（内容を確認して yes と打�
 terraform destroy             # 作ったものをすべて消す（内容を確認して yes と打つ）
 ```
 
-- 作るものによっては料金がかかる。使い終わったら `terraform destroy` で消す。
+- 動かし続けると、1か月で約22ドルかかる（2026年12月時点。無料枠と税は含まない）。ほとんどは RDS なので、使わないときは `terraform destroy` で消す。
+- `terraform destroy` をすると、RDS のデータも ECR のイメージも残らない。
 - `terraform.tfstate` は、Terraform が何を作ったかの記録。消すと作ったものを管理できなくなる。秘密情報が入ることがあるので、Git には入れない。
 - `.terraform.lock.hcl` は、プロバイダーの版をそろえるためのファイルなので、Git に入れる。
+
+### `APP_KEY` を入れる
+
+`terraform apply` のあとに1回だけ行う。`destroy` で消すと、次に作ったときにもう一度必要になる。開発環境とは別の値を作り、画面に出さずにそのまま入れる。
+
+```bash
+# task-app のフォルダで実行する
+(umask 077; docker compose exec -T app php artisan key:generate --show --no-ansi | tr -d '\r\n' > /tmp/app-key)
+aws secretsmanager put-secret-value --secret-id task-app/app-key --secret-string file:///tmp/app-key
+rm /tmp/app-key
+```
 
 ## 環境構築メモ（WSL + Docker）
 

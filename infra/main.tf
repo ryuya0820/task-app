@@ -9,11 +9,11 @@ terraform {
 
 provider "aws" {
   region = "ap-northeast-1"
-}
 
-resource "aws_vpc" "main" {
-  cidr_block = "10.0.0.0/16"
-  tags = {
-    Name = "task-app-vpc"
+  # 作るものすべてに付く。AWSの画面で、このアプリのものを見分けるため
+  default_tags {
+    tags = {
+      Project = "task-app"
+    }
   }
 }
