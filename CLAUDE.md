@@ -43,6 +43,10 @@ CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on e
 - Sessions, cache and queue all use the `database` driver, so the app needs migrations to have run. No queue worker runs in Compose; queued jobs wait until `php artisan queue:work` is run.
 - `.npmrc` sets `ignore-scripts=true`, so npm packages' install scripts do not run.
 
+## AWS (`infra/`)
+
+Terraform, run on the host (not in a container) with local state that is gitignored. `terraform fmt`, `validate` and `plan` are safe to run; never run `apply` or `destroy` without the user's approval. CI does not check `infra/`.
+
 ## Laravel Boost
 
 Laravel Boost is not installed yet. The skeleton recommends installing it before making application changes:
