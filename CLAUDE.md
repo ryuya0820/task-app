@@ -31,6 +31,8 @@ Node runs only in the `node` service, which runs `npm install` and the Vite dev 
 
 CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on every PR and on pushes to `main`, using `docker/app/Dockerfile` and `./e2e/run.sh`.
 
+`.github/workflows/ai-review.yml` has Claude review each new PR using the 観点 in `.claude/skills/review-changes/SKILL.md`. The job running Claude has a read-only token and only Read/Grep/Glob; a separate job posts the comment. Keep that split.
+
 ## Environment
 
 - `docker/app/Dockerfile` builds PHP 8.4 CLI, and the app is served by `php artisan serve` (no nginx or FPM). The repo is bind-mounted at `/var/www/html`. The container runs as UID 1000 so that generated files belong to the host user.
