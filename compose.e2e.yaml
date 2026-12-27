@@ -28,10 +28,13 @@ services:
     shm_size: 1gb
     # 結果のファイルが root の持ち物にならないよう、実行した人のIDで動かす
     user: "${E2E_UID:-1000}:${E2E_GID:-1000}"
+    # laravel とネットワークを共有し、開発環境と同じ localhost で開く
+    # （ログアウト後に「戻る」で見せないための履歴の暗号化は、HTTPS か localhost でしか働かない）
+    network_mode: service:laravel
     environment:
       HOME: /tmp
       NPM_CONFIG_UPDATE_NOTIFIER: "false"
-      BASE_URL: http://laravel:8000
+      BASE_URL: http://localhost:8000
     volumes:
       - ./e2e/output:/e2e/output
     depends_on:

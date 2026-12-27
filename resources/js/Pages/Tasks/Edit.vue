@@ -1,5 +1,6 @@
 <script setup>
 import { Head, useForm } from '@inertiajs/vue3';
+import AppHeader from '../../Components/AppHeader.vue';
 import TaskForm from '../../Components/TaskForm.vue';
 
 const props = defineProps({
@@ -17,6 +18,7 @@ const form = useForm({
 
 <template>
     <Head title="タスクの編集" />
+    <AppHeader />
 
     <main class="mx-auto max-w-2xl px-4 py-16">
         <h1 class="text-2xl font-semibold">タスクの編集</h1>

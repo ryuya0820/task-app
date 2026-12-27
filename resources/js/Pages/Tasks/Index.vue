@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
+import AppHeader from '../../Components/AppHeader.vue';
 
 const props = defineProps({
     tasks: { type: Array, required: true },
@@ -17,6 +18,7 @@ const destroy = (task) => {
 
 <template>
     <Head title="タスク一覧" />
+    <AppHeader />
 
     <main class="mx-auto max-w-3xl px-4 py-16">
         <div class="flex items-center justify-between gap-4">
