@@ -91,6 +91,7 @@ gh secret set CLAUDE_CODE_OAUTH_TOKEN       # 入力を求められたら、ト�
 | `rds.tf` | MySQL 8.4（`db.t4g.micro`）。パスワードは RDS が作り、Secrets Manager に入る |
 | `ecs.tf` | ECSクラスター、ログの置き場所（14日で消える）、起動に使う権限 |
 | `secrets.tf` | `APP_KEY` の入れ物。値は手で入れる |
+| `bootstrap/` | 消さずに残すもの。`tfstate` の置き場所（S3）と、GitHub Actions がAWSに入るための権限 |
 
 NATゲートウェイは固定料金がかかるので使わない。ECSタスクはパブリックサブネットに置き、パブリックIPでインターネットに出る。
 
@@ -105,8 +106,38 @@ terraform destroy             # 作ったものをすべて消す（内容を確
 
 - 土台だけで1か月に約22ドル、アプリも動かすと約37ドルかかる（2026年12月時点。無料枠と税は含まない）。使わないときは消す。
 - `terraform destroy` をすると、RDS のデータも ECR のイメージも残らない。アプリが動いているときは、先に「すべて消す」の手順でアプリを消す。
-- `terraform.tfstate` は、Terraform が何を作ったかの記録。消すと作ったものを管理できなくなる。秘密情報が入ることがあるので、Git には入れない。
+- `tfstate` は、Terraform が何を作ったかの記録。S3 のバケット `ryuya0820-task-app-tfstate` にあり、手元・GitHub Actions・ecspresso が同じものを読む。前の版も90日残る。
+- `infra/` で `terraform destroy` をしても、`bootstrap/` のものは残る。かかるのは S3 のごくわずかな料金だけ。
 - `.terraform.lock.hcl` は、プロバイダーの版をそろえるためのファイルなので、Git に入れる。
+
+### PRで `terraform plan` を確認する（GitHub Actions）
+
+`infra/` を変えた PR では、書式と設定を確認し、`terraform plan` の結果（追加・変更・削除の一覧）を PR にコメントする。設定は `.github/workflows/terraform.yml`。
+
+- 使う権限は読み取りだけで、`apply` は手元で行う。`infra/` に新しい種類のものを足して権限エラーになったら、`bootstrap/github.tf` に読み取りの権限を足して `apply` する。
+- リポジトリは公開なので、値は出さず、IPアドレスとAWSのアカウントIDは伏せる。
+
+GitHub の Secret を2つ使う。自分のIPアドレスが変わったら、`TF_ALLOWED_CIDRS` も登録し直す。
+
+```bash
+# task-app のフォルダで実行する
+terraform -chdir=infra/bootstrap output -raw plan_role_arn | gh secret set AWS_PLAN_ROLE_ARN
+sed -n 's/^allowed_cidrs *= *//p' infra/terraform.tfvars | gh secret set TF_ALLOWED_CIDRS
+```
+
+### 別のAWSアカウントで最初から作る
+
+`bootstrap/` は、自分の `tfstate` も自分が作る S3 に置く。最初の1回だけ、手元に置いて作ってから S3 に移す。
+
+```bash
+cd infra/bootstrap
+mv backend.tf backend.tf.off
+terraform init && terraform apply
+mv backend.tf.off backend.tf
+terraform init -migrate-state      # S3 に移すか聞かれたら yes と打つ
+```
+
+バケット名は世界中で重複できないので、必要なら `state.tf`・`backend.tf`・`infra/main.tf`・`deploy/ecspresso.yml` の名前を変える。
 
 ### `APP_KEY` を入れる
 

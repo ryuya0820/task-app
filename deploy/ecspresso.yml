@@ -8,4 +8,4 @@ plugins:
   # Terraform が作ったもののIDを、tfstate から読めるようにする
   - name: tfstate
     config:
-      path: ../infra/terraform.tfstate
+      url: s3://ryuya0820-task-app-tfstate/infra/terraform.tfstate
