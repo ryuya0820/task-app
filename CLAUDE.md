@@ -47,11 +47,11 @@ CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on e
 
 ## AWS (`infra/`)
 
-Terraform, run on the host (not in a container) with local state that is gitignored. `terraform fmt`, `validate` and `plan` are safe to run; never run `apply` or `destroy` without the user's approval. CI does not check `infra/`. `infra/terraform.tfvars` holds the user's IP address and is gitignored; never commit it.
+Terraform, run on the host (not in a container). State is in S3. `infra/bootstrap/` holds what must survive `terraform destroy` (the state bucket and the GitHub OIDC role); never destroy it. `terraform fmt`, `validate` and `plan` are safe to run; never run `apply` or `destroy` without the user's approval. PRs that touch `infra/` run `.github/workflows/terraform.yml`, which comments a value-free summary of the plan using a read-only role; new resource types may need read permissions added in `infra/bootstrap/github.tf`. The repo is public, so never print raw plan output, the account ID or IP addresses in workflows. `infra/terraform.tfvars` holds the user's IP address and is gitignored; never commit it.
 
 ## Deploy (`docker/prod/`, `deploy/`)
 
-One Fargate task runs nginx and PHP-FPM (they share `127.0.0.1`). `docker/prod/Dockerfile` builds both images and its `.dockerignore` is an allowlist, so new top-level directories must be added there. `deploy/` holds the ecspresso v3 config; its jsonnet files read resource IDs from `infra/terraform.tfstate` (use double quotes for indexed resources: `aws_subnet.public["a"]`). Never run `deploy/push.sh` or `ecspresso` commands that change AWS without the user's approval.
+One Fargate task runs nginx and PHP-FPM (they share `127.0.0.1`). `docker/prod/Dockerfile` builds both images and its `.dockerignore` is an allowlist, so new top-level directories must be added there. `deploy/` holds the ecspresso v3 config; its jsonnet files read resource IDs from the Terraform state in S3 (use double quotes for indexed resources: `aws_subnet.public["a"]`). Never run `deploy/push.sh` or `ecspresso` commands that change AWS without the user's approval.
 
 ## Laravel Boost
 
