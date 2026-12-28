@@ -49,7 +49,6 @@ jobs:
 
   plan:
     name: Terraform plan
-    needs: check
     # フォークからのPRには、AWSに入る権限も Secret も渡らないので実行しない
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -111,7 +110,7 @@ jobs:
               echo "失敗しました。[ログ]($RUN_URL)を確認してください。"
             fi
             echo
-            echo "対象: $HEAD"
+            echo "対象: $HEAD の \`infra/\`（\`infra/bootstrap/\` は含まない。変えたときは、手元で plan を確認する）"
           } > "$RUNNER_TEMP/comment.md"
           # 前のコメントがあれば書き換える
           id=$(gh api --paginate "$COMMENTS" \

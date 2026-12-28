@@ -114,6 +114,7 @@ terraform destroy             # 作ったものをすべて消す（内容を確
 
 `infra/` を変えた PR では、書式と設定を確認し、`terraform plan` の結果（追加・変更・削除の一覧）を PR にコメントする。設定は `.github/workflows/terraform.yml`。
 
+- `bootstrap/` は対象に入らないので、変えたときは手元で `plan` を確認する。
 - 使う権限は読み取りだけで、`apply` は手元で行う。`infra/` に新しい種類のものを足して権限エラーになったら、`bootstrap/github.tf` に読み取りの権限を足して `apply` する。
 - リポジトリは公開なので、値は出さず、IPアドレスとAWSのアカウントIDは伏せる。
 

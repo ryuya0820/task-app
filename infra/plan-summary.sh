@@ -9,6 +9,7 @@ jq -r '
     if . == ["create"] then "追加"
     elif . == ["update"] then "変更"
     elif . == ["delete"] then "削除"
+    elif . == ["forget"] then "管理から外す"
     else "作り直し" end;
   def changed_names:
     (.before // {}) as $b | (.after // {}) as $a | (.after_unknown // {}) as $u
@@ -18,13 +19,13 @@ jq -r '
     | {kind: (.change.actions | symbol), address, change}] as $changes
   | if ($changes | length) == 0 then "変更はありません。"
     else
-      (["追加", "変更", "作り直し", "削除"]
+      (["追加", "変更", "作り直し", "削除", "管理から外す"]
         | map(. as $kind | "\($kind) \([$changes[] | select(.kind == $kind)] | length)") | join(" ／ ") | "**\(.)**"),
       "",
       (if any($changes[]; .kind == "削除" or .kind == "作り直し") then "⚠️ 消えるものがあります。\n" else empty end),
       "| 操作 | 名前 | 変わる項目 |",
       "|---|---|---|",
-      ($changes | sort_by({"削除": 0, "作り直し": 1, "変更": 2, "追加": 3}[.kind])[]
+      ($changes | sort_by({"削除": 0, "作り直し": 1, "変更": 2, "追加": 3, "管理から外す": 4}[.kind])[]
         | "| \(.kind) | `\(.address)` | \(if .kind == "変更" or .kind == "作り直し" then .change | changed_names else "" end) |")
     end
 ' | sed -E 's/([0-9]{1,3}\.){3}[0-9]{1,3}/***/g; s/[0-9]{12}/***/g'
