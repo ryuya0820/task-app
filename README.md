@@ -2,6 +2,78 @@
 
 Laravel + Vue（Inertia）+ Docker で作る学習用のタスク管理アプリ。
 
+## 使っている技術
+
+| 分類 | 技術 |
+|---|---|
+| サーバー側 | PHP 8.4、Laravel 13、Inertia 3 |
+| 画面 | Vue 3、Tailwind CSS 4、Vite 8 |
+| データベース | MySQL 8.4 |
+| 開発環境 | Docker Compose（WSL） |
+| テスト・書式 | PHPUnit 12、Pint、Playwright |
+| CI/CD | GitHub Actions、Claude（AIレビュー）、ecspresso 3 |
+| AWS | ECS（Fargate）、ECR、RDS、Secrets Manager、CloudWatch Logs、S3 |
+| AWSの管理 | Terraform |
+| 本番のWebサーバー | nginx、PHP-FPM |
+
+## 構成図
+
+### AWS
+
+土台は Terraform、アプリは ecspresso で管理する。ecspresso は、Terraform が作ったもののIDを S3 の `tfstate` から読む。
+
+```mermaid
+flowchart LR
+    terraform["Terraform<br/>土台を作る"]
+    ecspresso["ecspresso<br/>デプロイする"]
+    push["deploy/push.sh<br/>イメージを作る"]
+    user["ブラウザ"]
+
+    subgraph aws["AWS"]
+        s3[("S3<br/>tfstate")]
+        ecr["ECR<br/>イメージ"]
+        secrets["Secrets Manager<br/>DBのパスワード<br/>APP_KEY"]
+        ecs["ECS（Fargate）<br/>nginx → PHP-FPM"]
+        rds[("RDS<br/>MySQL")]
+        logs["CloudWatch<br/>ログ"]
+    end
+
+    terraform -->|"作ったものを記録"| s3
+    ecspresso -->|"IDを読む"| s3
+    ecspresso -->|"タスクを入れ替え"| ecs
+    push -->|"イメージを送る"| ecr
+    user -->|"HTTP"| ecs
+    ecr -->|"起動時に取得"| ecs
+    secrets -->|"起動時に渡す"| ecs
+    ecs -->|"読み書き"| rds
+    ecs -->|"ログを送る"| logs
+```
+
+- Terraform は、S3 以外の図の中のもの（ECR、ECSクラスター、RDS、Secrets Manager、ログの置き場所）と、VPC などのネットワークを作る。S3 は `infra/bootstrap/` で別に作り、消さずに残す。
+- ECS はパブリックサブネットに置き、許可した接続元だけが開ける。RDS はプライベートサブネットに置き、ECS からだけつながる。
+
+### PRからデプロイまで
+
+```mermaid
+flowchart TB
+    pr["PRを作る"]
+    pr --> ci["CI<br/>PHPUnit、Pint<br/>E2E"]
+    pr --> review["AIレビュー<br/>指摘をコメント"]
+    pr -->|"infra/ を変えたとき"| plan["terraform plan<br/>結果をコメント"]
+    ci -->|"成功が必須"| merge["main にマージ"]
+    review -.->|"参考にする"| merge
+    plan -.->|"参考にする"| merge
+    merge --> mainci["もう一度 CI"]
+    mainci -->|"すべて成功"| base{"土台がある？"}
+    base -->|"ない"| skip["デプロイを飛ばす<br/>（成功扱い）"]
+    base -->|"ある"| image["ECR に<br/>イメージを送る"]
+    image --> migrate["マイグレーション"]
+    migrate -->|"成功"| deploy["ecspresso で<br/>ECS にデプロイ"]
+    migrate -->|"失敗"| stop["止める<br/>（前の版のまま）"]
+```
+
+点線は、失敗してもマージできるもの。`terraform apply` は自動では行わず、手元で実行する。
+
 ## 起動手順
 
 Docker だけあれば動く（PHP・Composer・Node はコンテナの中で動かす）。
