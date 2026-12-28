@@ -5,7 +5,7 @@ resource "aws_ecs_cluster" "main" {
 
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/ecs/task-app"
-  retention_in_days = 14
+  retention_in_day    = 14
 }
 
 # タスク実行ロール。ECS がコンテナを起動するときに使う（アプリのコードからは使えない）
