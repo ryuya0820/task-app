@@ -178,9 +178,24 @@ cd ..
 
 2. 上の「`APP_KEY` を入れる」を行う。
 
-3. 下の「更新」と同じ手順でデプロイする。
+3. 下の「手元から更新」と同じ手順でデプロイする。
 
-### 更新
+### 自動デプロイ（GitHub Actions）
+
+`main` にマージすると、PHPUnit・Pint・E2E がすべて成功したあとに、イメージのプッシュ → マイグレーション → デプロイを自動で行う。設定は `.github/workflows/ci.yml` の `deploy` と `deploy/ci.sh`。
+
+- 土台がないときは、デプロイを飛ばして成功扱いにする。土台を作ったあとにデプロイするには、下の「手元から更新」を行うか、`main` の最新の CI で「デプロイ」のジョブを再実行する。古い CI の再実行は、新しい版を上書きしないように止まる。
+- `APP_KEY` が登録されていないときは、デプロイせずに失敗する。
+- マイグレーションが失敗すると、デプロイに進まない。新しいタスクが起動に失敗し続けると、自動で前の版に戻り、ジョブは失敗になる。
+- 結果は、実行結果の画面の「Summary」に出る。ログは誰でも読めるので、アプリのログとURLは出さない。URLは手元の `./deploy/url.sh` で確認する。
+- 使う権限は `infra/bootstrap/github.tf` にあり、`main` からだけ使える。最初の1回だけ、次で作って GitHub の Secret に登録する。
+
+```bash
+terraform -chdir=infra/bootstrap apply
+terraform -chdir=infra/bootstrap output -raw deploy_role_arn | gh secret set AWS_DEPLOY_ROLE_ARN
+```
+
+### 手元から更新
 
 変更をコミットしてから、`task-app` のフォルダで実行する。
 

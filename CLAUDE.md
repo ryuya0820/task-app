@@ -29,7 +29,7 @@ When running non-interactively, use `docker compose exec -T`.
 
 Node runs only in the `node` service, which runs `npm install` and the Vite dev server on startup. The `app` image has no Node, so `composer setup` and `composer dev` do not work there.
 
-CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on every PR and on pushes to `main`, using `docker/app/Dockerfile` and `./e2e/run.sh`.
+CI (`.github/workflows/ci.yml`) runs PHPUnit, Pint and E2E as separate jobs on every PR and on pushes to `main`, using `docker/app/Dockerfile` and `./e2e/run.sh`. On `main`, a `deploy` job then runs `deploy/ci.sh`, which skips successfully when the AWS base does not exist. Runs on `main` are serialized, and re-running an outdated run refuses to deploy, so an older commit does not overwrite a newer one.
 
 `.github/workflows/ai-review.yml` has Claude review each new PR using the 観点 in `.claude/skills/review-changes/SKILL.md`. The job running Claude has a read-only token and only Read/Grep/Glob; a separate job posts the comment. Keep that split.
 

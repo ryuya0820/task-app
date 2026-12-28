@@ -8,10 +8,11 @@ on:
 permissions:
   contents: read
 
-# 同じPRに続けてプッシュしたら古い実行を止める（main はコミットごとに最後まで実行する）
+# 同じPRに続けてプッシュしたら古い実行を止める。
+# main は1つずつ順番に最後まで実行し、古い版があとからデプロイされないようにする。待っている間に次のマージがあれば、新しいほうだけを実行する
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   php:
@@ -65,3 +66,41 @@ jobs:
           path: e2e/output/
           if-no-files-found: ignore
           retention-days: 7
+
+  deploy:
+    name: デプロイ
+    needs: [php, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # AWSに入るための証明を受け取る
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 古い実行のやり直しを止める
+        if: github.run_attempt > 1
+        run: |
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "main に新しい版があります。古い版で上書きしないように止めました。main の最新の CI を再実行してください。" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-northeast-1
+          mask-aws-account-id: true
+
+      # AWSの権限を持つジョブなので、中身が差し替わらないようにコミットIDで指定する
+      - uses: kayac/ecspresso-action@c7006f338ff0956c2cdf7aeda2a403d0f715c3d4 # v3
+        with:
+          version: v3.0.1
+
+      - name: デプロイ
+        run: IMAGE_TAG="${GITHUB_SHA::12}" ./deploy/ci.sh
