@@ -82,12 +82,14 @@ jobs:
             - 続けて、重大な順に指摘を並べる: **[要修正 / 推奨 / 要確認]** `ファイル:行` 何が問題か。どんなときに何が起きるか。直し方
             - 最後に、Issue の完了条件のうち、コードから満たしていないと分かるものがあれば書く
           # --tools: ファイルを読む道具だけを渡す
+          # --strict-mcp-config: リポジトリの .mcp.json を読み込まず、道具を増やさない
           # --permission-mode default: 作業フォルダの外を読めないようにする。--allowedTools に Read を書くと外も読めるので書かない
           claude_args: |
             --model claude-sonnet-5-6
             --max-turns 40
             --permission-mode default
             --tools "Read,Grep,Glob"
+            --strict-mcp-config
             --json-schema '{"type":"object","properties":{"review":{"type":"string","minLength":1}},"required":["review"],"additionalProperties":false}'
 
   comment:
