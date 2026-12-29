@@ -21,7 +21,7 @@ fi
 
 key=$(aws secretsmanager describe-secret --secret-id task-app/app-key --query 'VersionIdsToStages' --output text)
 if [ "$key" = None ]; then
-    summary "APP_KEY が登録されていないので、デプロイを止めました。README の「APP_KEY を入れる」を行ってから、このジョブを再実行してください。"
+    summary "APP_KEY が登録されていないので、デプロイを止めました。docs/aws.md の「APP_KEY を入れる」を行ってから、このジョブを再実行してください。"
     exit 1
 fi
 
