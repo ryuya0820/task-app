@@ -61,6 +61,15 @@ class ListTasksTest extends TestCase
             ->assertHasErrors(['状態の値が正しくありません。']);
     }
 
+    public function test_blank_status_lists_all_tasks(): void
+    {
+        Task::factory()->create(['status' => 'done']);
+
+        foreach (['', ' '] as $status) {
+            TaskServer::tool(ListTasks::class, ['status' => $status])->assertOk()->assertStructuredContentPath('total', 1);
+        }
+    }
+
     public function test_only_the_newest_100_tasks_are_listed_with_the_total(): void
     {
         $tasks = Task::factory()->count(101)->create(['created_at' => '2026-01-01 00:00:00']);

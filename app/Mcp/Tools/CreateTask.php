@@ -5,11 +5,11 @@ namespace App\Mcp\Tools;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Http\Requests\TaskRequest;
+use App\Mcp\Concerns\NormalizesInput;
 use App\Mcp\Servers\TaskServer;
 use App\Models\Task;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
-use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -23,17 +23,11 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 #[IsOpenWorld(false)]
 class CreateTask extends Tool
 {
+    use NormalizesInput;
+
     public function handle(Request $request): ResponseFactory
     {
-        // 画面からの入力では Laravel が前後の空白を取り、空文字を null にする。MCP では行われないので、ここでそろえる
-        $request->setArguments(array_map(
-            function (mixed $value): mixed {
-                $value = is_string($value) ? Str::trim($value) : $value;
-
-                return $value === '' ? null : $value;
-            },
-            $request->all(),
-        ));
+        $this->normalize($request);
 
         // 入力の決まりは、画面からの登録と同じものを使う
         $rules = new TaskRequest;

@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Enums\TaskStatus;
+use App\Mcp\Concerns\NormalizesInput;
 use App\Mcp\Servers\TaskServer;
 use App\Models\Task;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -22,11 +23,15 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class ListTasks extends Tool
 {
+    use NormalizesInput;
+
     // 件数が増えても、AIに渡す文章が長くなりすぎないようにする
     private const LIMIT = 100;
 
     public function handle(Request $request): ResponseFactory
     {
+        $this->normalize($request);
+
         $status = $request->validate(
             ['status' => ['nullable', Rule::enum(TaskStatus::class)]],
             ['status.enum' => '状態の値が正しくありません。'],
