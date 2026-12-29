@@ -90,7 +90,7 @@ sudo mkdir -p -m 755 /etc/apt/keyrings
 curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg > /dev/null
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list
 
-sudo apt update && sudo apt install -y terraform gh
+sudo apt update && sudo apt install -y 'terraform=1.17.3-*' gh
 ```
 
 ### AWS CLI と ecspresso
@@ -119,4 +119,4 @@ aws sts get-caller-identity   # つながったかを確認
 ```
 
 - アクセスキーは、AWSの画面の「IAM」で自分用のユーザーに作る。パスワードと同じなので、Git やチャットに貼らない。
-- Terraform は GitHub Actions でも 1.17.3 を使っている。版を変えるときは `.github/workflows/terraform.yml` もそろえる。ecspresso（v3.0.1）は `.github/workflows/ci.yml` とそろえる。
+- Terraform は GitHub Actions でも 1.17.3 を使っている。版を変えるときは、上のコマンドと `.github/workflows/terraform.yml` をそろえる。ecspresso（v3.0.1）は `.github/workflows/ci.yml` とそろえる。

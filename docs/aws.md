@@ -123,6 +123,7 @@ terraform -chdir=infra/bootstrap output -raw deploy_role_arn | gh secret set AWS
 変更をコミットしてから、`task-app` のフォルダで実行する。
 
 ```bash
+unset IMAGE_TAG                   # 前回の値が残っていると、古い版の名前で送ってしまう
 ./deploy/push.sh                  # イメージを作って ECR に送る
 export IMAGE_TAG=$(git rev-parse --short=12 HEAD)   # どの版をデプロイするか
 ecspresso --config deploy/ecspresso.yml run --task-def=deploy/migrate.jsonnet   # マイグレーション
@@ -130,7 +131,7 @@ ecspresso --config deploy/ecspresso.yml deploy
 ./deploy/url.sh                   # URLを表示する（デプロイのたびに変わる）
 ```
 
-`IMAGE_TAG` はターミナルを閉じると消える。`IMAGE_TAG is not set` と出たら、`export` の行をもう一度実行する。
+`IMAGE_TAG` はターミナルを閉じると消える。`IMAGE_TAG is not set` と出たら、`push.sh` が最後に表示した `export IMAGE_TAG=...` の行を実行する。送ったあとにコミットしていなければ、上の `export` の行でもよい。
 
 新しいタスクが起動に失敗し続けると、自動で前の版に戻る。
 
