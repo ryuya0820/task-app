@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
+use App\Services\PrioritySuggester;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,8 +19,9 @@ class TaskController extends Controller
             'tasks' => Task::query()
                 ->latest()
                 ->latest('id')
-                ->get(['id', 'title', 'status', 'due_date']),
+                ->get(['id', 'title', 'status', 'priority', 'due_date']),
             'statuses' => TaskStatus::options(),
+            'priorities' => TaskPriority::options(),
         ]);
     }
 
@@ -26,6 +29,8 @@ class TaskController extends Controller
     {
         return Inertia::render('Tasks/Create', [
             'statuses' => TaskStatus::options(),
+            'priorities' => TaskPriority::options(),
+            'canSuggestPriority' => PrioritySuggester::isAvailable(),
         ]);
     }
 
@@ -39,9 +44,11 @@ class TaskController extends Controller
     public function edit(Task $task): Response
     {
         return Inertia::render('Tasks/Edit', [
-            'task' => $task->only(['id', 'title', 'description', 'status'])
+            'task' => $task->only(['id', 'title', 'description', 'status', 'priority'])
                 + ['due_date' => $task->due_date?->format('Y-m-d')],
             'statuses' => TaskStatus::options(),
+            'priorities' => TaskPriority::options(),
+            'canSuggestPriority' => PrioritySuggester::isAvailable(),
         ]);
     }
 

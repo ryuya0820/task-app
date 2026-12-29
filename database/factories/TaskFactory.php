@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,6 +23,7 @@ class TaskFactory extends Factory
             'title' => fake()->sentence(3),
             'description' => fake()->optional()->paragraph(),
             'status' => fake()->randomElement(TaskStatus::cases()),
+            'priority' => fake()->optional()->randomElement(TaskPriority::cases()),
             'due_date' => fake()->optional()->dateTimeBetween('-1 month', '+1 month')?->format('Y-m-d'),
         ];
     }

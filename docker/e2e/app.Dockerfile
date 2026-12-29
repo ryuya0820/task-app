@@ -18,7 +18,8 @@ RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction
 
 COPY --chown=app:app . .
 COPY --from=assets --chown=app:app /build/public/build ./public/build
-RUN cp .env.example .env \
+# テストから本物のOllamaを呼ばないよう、つながらないURLにする
+RUN sed 's|^OLLAMA_URL=.*|OLLAMA_URL=http://127.0.0.1:9|' .env.example > .env \
  && composer dump-autoload --no-dev \
  && php artisan key:generate
 

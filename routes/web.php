@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\PrioritySuggestionController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -23,5 +24,6 @@ Route::middleware('guest')->group(function () {
 // ログインした人だけが使える
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/tasks/priority-suggestion', PrioritySuggestionController::class)->name('tasks.priority-suggestion');
     Route::resource('tasks', TaskController::class)->except('show');
 });

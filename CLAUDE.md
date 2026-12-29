@@ -8,6 +8,8 @@ A task management app built for learning: Laravel 13 + Vue (Inertia) + Docker, d
 
 Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Tasks are deliberately not tied to users: every logged-in user sees and can edit all tasks.
 
+`Services/PrioritySuggester` asks Ollama (on the host, `OLLAMA_URL`) for a task priority; the form fills in the answer but never saves it. An empty `OLLAMA_URL` hides the feature, which is how production runs. Tests never call the real Ollama: PHPUnit fakes HTTP, and the E2E image points to an unreachable URL.
+
 ## Commands
 
 PHP and Composer are deliberately not installed on the host. Run them in the `app` container; do not install PHP on the host.
