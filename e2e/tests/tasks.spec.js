@@ -196,6 +196,8 @@ test.describe('優先度の提案', () => {
 
         await expect(page.getByText('タイトルを入力してください。')).toBeVisible();
         await expect(suggestButton(page)).toBeEnabled();
+        // 入力の誤りを、AIの失敗として表示しない
+        await expect(page.getByText('AIの提案を受け取れませんでした。')).toBeHidden();
     });
 
     test('AIにつながらなくても、入力が残り、そのまま保存できる', async ({ page }) => {
