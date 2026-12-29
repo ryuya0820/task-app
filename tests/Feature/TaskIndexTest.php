@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
@@ -20,11 +21,12 @@ class TaskIndexTest extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
-    public function test_index_shows_title_status_and_due_date(): void
+    public function test_index_shows_title_status_priority_and_due_date(): void
     {
         $task = Task::factory()->create([
             'title' => '買い物',
             'status' => TaskStatus::InProgress,
+            'priority' => TaskPriority::High,
             'due_date' => '2026-01-02',
         ]);
 
@@ -36,11 +38,17 @@ class TaskIndexTest extends TestCase
                 ->where('tasks.0.id', $task->id)
                 ->where('tasks.0.title', '買い物')
                 ->where('tasks.0.status', 'in_progress')
+                ->where('tasks.0.priority', 'high')
                 ->where('tasks.0.due_date', '2026-01-02')
                 ->where('statuses', [
                     ['value' => 'todo', 'label' => '未着手'],
                     ['value' => 'in_progress', 'label' => '進行中'],
                     ['value' => 'done', 'label' => '完了'],
+                ])
+                ->where('priorities', [
+                    ['value' => 'high', 'label' => '高'],
+                    ['value' => 'medium', 'label' => '中'],
+                    ['value' => 'low', 'label' => '低'],
                 ]));
     }
 

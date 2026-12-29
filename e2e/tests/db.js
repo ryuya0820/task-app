@@ -18,11 +18,11 @@ async function withDb(callback) {
 
 export const clearTasks = () => withDb((db) => db.query('TRUNCATE TABLE tasks'));
 
-export const addTask = ({ title, description = null, status = 'todo', due_date = null, created_at = '2026-01-01 00:00:00' }) =>
+export const addTask = ({ title, description = null, status = 'todo', priority = null, due_date = null, created_at = '2026-01-01 00:00:00' }) =>
     withDb((db) =>
         db.execute(
-            'INSERT INTO tasks (title, description, status, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [title, description, status, due_date, created_at, created_at],
+            'INSERT INTO tasks (title, description, status, priority, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [title, description, status, priority, due_date, created_at, created_at],
         ),
     );
 

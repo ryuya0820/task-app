@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
@@ -27,7 +28,8 @@ class TaskStoreTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Tasks/Create')
-                ->has('statuses', 3));
+                ->has('statuses', 3)
+                ->has('priorities', 3));
     }
 
     public function test_task_can_be_created_with_all_fields(): void
@@ -36,6 +38,7 @@ class TaskStoreTest extends TestCase
             'title' => '買い物',
             'description' => '牛乳を買う',
             'status' => 'done',
+            'priority' => 'high',
             'due_date' => '2020-01-02', // 過去の日付も登録できる
         ])->assertRedirect('/tasks');
 
@@ -43,6 +46,7 @@ class TaskStoreTest extends TestCase
         $this->assertSame('買い物', $task->title);
         $this->assertSame('牛乳を買う', $task->description);
         $this->assertSame(TaskStatus::Done, $task->status);
+        $this->assertSame(TaskPriority::High, $task->priority);
         $this->assertSame('2020-01-02', $task->due_date->toDateString());
     }
 
@@ -55,6 +59,7 @@ class TaskStoreTest extends TestCase
             'title' => '買い物',
             'description' => null,
             'status' => 'todo',
+            'priority' => null,
             'due_date' => null,
         ]);
     }
@@ -96,6 +101,7 @@ class TaskStoreTest extends TestCase
             'description is too long' => [['description' => str_repeat('あ', 1001)], 'description', '説明は1000文字以内で入力してください。'],
             'status is empty' => [['status' => ''], 'status', '状態を選択してください。'],
             'status is unknown' => [['status' => 'unknown'], 'status', '状態の値が正しくありません。'],
+            'priority is unknown' => [['priority' => 'unknown'], 'priority', '優先度の値が正しくありません。'],
             'due date is not a date' => [['due_date' => 'abc'], 'due_date', '期限は正しい日付で入力してください。'],
             'due date does not exist' => [['due_date' => '2026-02-30'], 'due_date', '期限は正しい日付で入力してください。'],
         ];

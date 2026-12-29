@@ -17,6 +17,7 @@ Laravel + Vue（Inertia）+ Docker で作る学習用のタスク管理アプリ
 | サーバー側 | PHP 8.4、Laravel 13、Inertia 3 |
 | 画面 | Vue 3、Tailwind CSS 4、Vite 8 |
 | データベース | MySQL 8.4 |
+| AIの提案 | Ollama（`gemma4:12b`）。手元の開発環境だけで使う |
 | 開発環境 | Docker Compose（WSL） |
 | テスト・書式 | PHPUnit 12、Pint、Playwright |
 | CI/CD | GitHub Actions、Claude（AIレビュー）、ecspresso 3 |
@@ -109,9 +110,32 @@ docker compose stop       # 停止
 - 画面が真っ白なときは `docker compose logs node` を見る。
 - 本番用のビルド：`docker compose exec node npm run build`
 
+## 優先度のAI提案（Ollama）
+
+タスクの登録・編集画面で「AIに提案してもらう」を押すと、手元のPCで動くAIが、優先度（高・中・低）と理由を提案する。提案は選択欄に入るだけなので、変えてから保存できる。使わなくても、ほかの機能は動く。
+
+1. PCに [Ollama](https://ollama.com/) を入れて起動し、モデル（約8GB）をダウンロードする。
+
+   ```bash
+   ollama pull gemma4:12b
+   ```
+
+2. `.env` に次の2行があることを確かめる（`.env.example` からコピーした場合は入っている）。
+
+   ```
+   OLLAMA_URL=http://host.docker.internal:11434
+   OLLAMA_MODEL=gemma4:12b
+   ```
+
+- `host.docker.internal` は、コンテナから見た「Dockerを動かしているPC」のこと。`localhost` と書くと、コンテナ自身を指してしまう。
+- モデルの読み込みが必要な初回は、返事が遅い。60秒待っても返事がなければエラーになる。
+- 開発用のサーバーは1つずつ処理するので、提案を待つ間は、ほかの画面の表示も待たされる。
+- 「提案を受け取れませんでした」と出たら、`storage/logs/laravel.log` に原因が残っている。
+- `OLLAMA_URL` を空にするとボタンが出なくなる。AWSでは設定していないので、ボタンは出ない。
+
 ## E2Eテスト（Playwright）
 
-ブラウザで実際に画面を操作して、ユーザー登録・ログイン・ログアウトと、タスクの登録・一覧・編集・削除を確かめる。Docker だけあれば動く。
+ブラウザで実際に画面を操作して、ユーザー登録・ログイン・ログアウトと、タスクの登録・一覧・編集・削除、優先度の提案を確かめる。Docker だけあれば動く。
 
 ```bash
 ./e2e/run.sh              # 準備・実行・後片付けをまとめて行う

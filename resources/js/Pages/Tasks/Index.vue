@@ -5,9 +5,11 @@ import AppHeader from '../../Components/AppHeader.vue';
 const props = defineProps({
     tasks: { type: Array, required: true },
     statuses: { type: Array, required: true },
+    priorities: { type: Array, required: true },
 });
 
 const statusLabel = (value) => props.statuses.find((status) => status.value === value)?.label;
+const priorityLabel = (value) => props.priorities.find((priority) => priority.value === value)?.label ?? '未設定';
 
 const destroy = (task) => {
     if (window.confirm(`「${task.title}」を削除しますか？`)) {
@@ -33,6 +35,7 @@ const destroy = (task) => {
                 <tr class="border-b border-gray-400">
                     <th scope="col" class="py-2 pr-4">タイトル</th>
                     <th scope="col" class="py-2 pr-4 whitespace-nowrap">状態</th>
+                    <th scope="col" class="py-2 pr-4 whitespace-nowrap">優先度</th>
                     <th scope="col" class="py-2 pr-4 whitespace-nowrap">期限</th>
                     <th scope="col" class="py-2"><span class="sr-only">操作</span></th>
                 </tr>
@@ -41,6 +44,7 @@ const destroy = (task) => {
                 <tr v-for="task in tasks" :key="task.id" class="border-b border-gray-200">
                     <td class="py-3 pr-4 wrap-anywhere">{{ task.title }}</td>
                     <td class="py-3 pr-4 whitespace-nowrap">{{ statusLabel(task.status) }}</td>
+                    <td class="py-3 pr-4 whitespace-nowrap">{{ priorityLabel(task.priority) }}</td>
                     <td class="py-3 pr-4 whitespace-nowrap">{{ task.due_date ?? 'なし' }}</td>
                     <td class="py-3 text-right whitespace-nowrap">
                         <Link :href="`/tasks/${task.id}/edit`" class="text-blue-700 underline">編集</Link>

@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // タスクの優先度の提案に使うAI。url が空なら、提案の機能を出さない
+    'ollama' => [
+        'url' => env('OLLAMA_URL'),
+        'model' => env('OLLAMA_MODEL', 'gemma4:12b'),
+    ],
+
 ];

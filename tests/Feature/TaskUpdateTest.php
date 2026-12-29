@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\Task;
 use App\Models\User;
@@ -27,6 +28,7 @@ class TaskUpdateTest extends TestCase
             'title' => '買い物',
             'description' => '牛乳を買う',
             'status' => TaskStatus::InProgress,
+            'priority' => TaskPriority::Low,
             'due_date' => '2026-01-02',
         ]);
 
@@ -39,9 +41,11 @@ class TaskUpdateTest extends TestCase
                     'title' => '買い物',
                     'description' => '牛乳を買う',
                     'status' => 'in_progress',
+                    'priority' => 'low',
                     'due_date' => '2026-01-02',
                 ])
-                ->has('statuses', 3));
+                ->has('statuses', 3)
+                ->has('priorities', 3));
     }
 
     public function test_edit_page_can_be_displayed_without_due_date(): void
@@ -55,13 +59,14 @@ class TaskUpdateTest extends TestCase
 
     public function test_only_the_specified_task_is_updated(): void
     {
-        $task = Task::factory()->create();
+        $task = Task::factory()->create(['priority' => null]);
         $other = Task::factory()->create(['title' => '別のタスク']);
 
         $this->put("/tasks/{$task->id}", [
             'title' => '変更後',
             'description' => '変更後の説明',
             'status' => 'done',
+            'priority' => 'medium',
             'due_date' => '2026-03-04',
         ])->assertRedirect('/tasks');
 
@@ -69,22 +74,24 @@ class TaskUpdateTest extends TestCase
         $this->assertSame('変更後', $task->title);
         $this->assertSame('変更後の説明', $task->description);
         $this->assertSame(TaskStatus::Done, $task->status);
+        $this->assertSame(TaskPriority::Medium, $task->priority);
         $this->assertSame('2026-03-04', $task->due_date->toDateString());
         $this->assertSame('別のタスク', $other->refresh()->title);
     }
 
-    public function test_description_and_due_date_can_be_cleared(): void
+    public function test_optional_fields_can_be_cleared(): void
     {
-        $task = Task::factory()->create(['description' => '説明', 'due_date' => '2026-01-02']);
+        $task = Task::factory()->create(['description' => '説明', 'priority' => 'high', 'due_date' => '2026-01-02']);
 
         $this->put("/tasks/{$task->id}", [
             'title' => '買い物',
             'description' => '',
             'status' => 'todo',
+            'priority' => '',
             'due_date' => '',
         ])->assertRedirect('/tasks');
 
-        $this->assertDatabaseHas('tasks', ['id' => $task->id, 'description' => null, 'due_date' => null]);
+        $this->assertDatabaseHas('tasks', ['id' => $task->id, 'description' => null, 'priority' => null, 'due_date' => null]);
     }
 
     /**
@@ -113,6 +120,7 @@ class TaskUpdateTest extends TestCase
             'title is too long' => [['title' => str_repeat('あ', 256)], 'title'],
             'description is too long' => [['description' => str_repeat('あ', 1001)], 'description'],
             'status is unknown' => [['status' => 'unknown'], 'status'],
+            'priority is unknown' => [['priority' => 'unknown'], 'priority'],
             'due date is not a date' => [['due_date' => 'abc'], 'due_date'],
         ];
     }
