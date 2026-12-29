@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-A task management app built for learning: Laravel 13 + Vue (Inertia) + Docker, developed on WSL. The README is a Japanese environment-setup memo written for repeating the setup on a new PC.
+A task management app built for learning: Laravel 13 + Vue (Inertia) + Docker, developed on WSL. Docs are in Japanese: `README.md` (overview, diagrams, startup, tests), `docs/aws.md` (Terraform, deploy, operations) and `docs/setup.md` (setting up a new PC).
 
-Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Tasks are not tied to users yet, so every logged-in user sees the same tasks (#11).
+Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Tasks are deliberately not tied to users: every logged-in user sees and can edit all tasks.
 
 ## Commands
 
