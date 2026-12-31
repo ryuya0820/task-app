@@ -15,16 +15,19 @@ class TaskUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
     }
 
     public function test_edit_page_has_current_values(): void
     {
-        $task = Task::factory()->create([
+        $task = Task::factory()->for($this->user)->create([
             'title' => '買い物',
             'description' => '牛乳を買う',
             'status' => TaskStatus::InProgress,
@@ -50,7 +53,7 @@ class TaskUpdateTest extends TestCase
 
     public function test_edit_page_can_be_displayed_without_due_date(): void
     {
-        $task = Task::factory()->create(['due_date' => null]);
+        $task = Task::factory()->for($this->user)->create(['due_date' => null]);
 
         $this->get("/tasks/{$task->id}/edit")
             ->assertOk()
@@ -59,8 +62,8 @@ class TaskUpdateTest extends TestCase
 
     public function test_only_the_specified_task_is_updated(): void
     {
-        $task = Task::factory()->create(['priority' => null]);
-        $other = Task::factory()->create(['title' => '別のタスク']);
+        $task = Task::factory()->for($this->user)->create(['priority' => null]);
+        $other = Task::factory()->for($this->user)->create(['title' => '別のタスク']);
 
         $this->put("/tasks/{$task->id}", [
             'title' => '変更後',
@@ -81,7 +84,7 @@ class TaskUpdateTest extends TestCase
 
     public function test_optional_fields_can_be_cleared(): void
     {
-        $task = Task::factory()->create(['description' => '説明', 'priority' => 'high', 'due_date' => '2026-01-02']);
+        $task = Task::factory()->for($this->user)->create(['description' => '説明', 'priority' => 'high', 'due_date' => '2026-01-02']);
 
         $this->put("/tasks/{$task->id}", [
             'title' => '買い物',
@@ -100,7 +103,7 @@ class TaskUpdateTest extends TestCase
     #[DataProvider('invalidInputs')]
     public function test_task_cannot_be_updated_with_invalid_input(array $input, string $field): void
     {
-        $task = Task::factory()->create(['title' => '変更前']);
+        $task = Task::factory()->for($this->user)->create(['title' => '変更前']);
 
         $this->from("/tasks/{$task->id}/edit")
             ->put("/tasks/{$task->id}", [...['title' => '変更後'], ...$input])
@@ -123,6 +126,16 @@ class TaskUpdateTest extends TestCase
             'priority is unknown' => [['priority' => 'unknown'], 'priority'],
             'due date is not a date' => [['due_date' => 'abc'], 'due_date'],
         ];
+    }
+
+    public function test_owner_cannot_be_changed(): void
+    {
+        $task = Task::factory()->for($this->user)->create();
+
+        $this->put("/tasks/{$task->id}", ['title' => '変更後', 'user_id' => User::factory()->create()->id])
+            ->assertRedirect('/tasks');
+
+        $this->assertDatabaseHas('tasks', ['id' => $task->id, 'title' => '変更後', 'user_id' => $this->user->id]);
     }
 
     public function test_edit_page_of_missing_task_returns_404(): void

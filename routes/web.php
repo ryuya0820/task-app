@@ -25,5 +25,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::post('/tasks/priority-suggestion', PrioritySuggestionController::class)->name('tasks.priority-suggestion');
-    Route::resource('tasks', TaskController::class)->except('show');
+    // can は TaskPolicy で確かめ、作成者でなければ403を返す。入力チェックより先に動く
+    Route::resource('tasks', TaskController::class)->except('show')
+        ->middlewareFor(['edit', 'update'], 'can:update,task')
+        ->middlewareFor('destroy', 'can:delete,task');
 });

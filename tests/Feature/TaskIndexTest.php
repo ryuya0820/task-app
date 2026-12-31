@@ -76,6 +76,32 @@ class TaskIndexTest extends TestCase
             ->where('tasks.1.id', $first->id));
     }
 
+    public function test_index_shows_all_tasks_but_only_own_tasks_can_be_changed(): void
+    {
+        $user = User::factory()->create();
+        $own = Task::factory()->for($user)->create(['created_at' => '2026-01-02 00:00:00']);
+        $others = Task::factory()->create(['created_at' => '2026-01-01 00:00:00']);
+
+        $this->actingAs($user)->get('/tasks')->assertInertia(fn (Assert $page) => $page
+            ->has('tasks', 2)
+            ->where('tasks.0.id', $own->id)
+            ->where('tasks.0.can', ['update' => true, 'delete' => true])
+            ->where('tasks.1.id', $others->id)
+            ->where('tasks.1.can', ['update' => false, 'delete' => false]));
+    }
+
+    public function test_index_does_not_send_information_about_other_users(): void
+    {
+        $task = Task::factory()->create();
+
+        $this->get('/tasks')
+            ->assertInertia(fn (Assert $page) => $page->where(
+                'tasks.0',
+                fn ($task) => collect($task)->keys()->all() === ['id', 'title', 'status', 'priority', 'due_date', 'can'],
+            ))
+            ->assertDontSee($task->user->email);
+    }
+
     public function test_index_can_be_displayed_without_tasks(): void
     {
         $this->get('/tasks')

@@ -159,7 +159,7 @@ class PrioritySuggestionTest extends TestCase
     public function test_pages_know_whether_a_suggestion_is_available(?string $url, bool $available): void
     {
         config(['services.ollama.url' => $url]);
-        $task = Task::factory()->create();
+        $task = Task::factory()->for(auth()->user())->create();
 
         foreach (['/tasks/create', "/tasks/{$task->id}/edit"] as $path) {
             $this->get($path)->assertInertia(fn (Assert $page) => $page->where('canSuggestPriority', $available));

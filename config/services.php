@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    // MCPにはログインがないので、登録したタスクの作成者にするユーザーを決めておく
+    'task_mcp' => [
+        'user_email' => env('MCP_USER_EMAIL'),
+    ],
+
     // タスクの優先度の提案に使うAI。url が空なら、提案の機能を出さない
     'ollama' => [
         'url' => env('OLLAMA_URL'),

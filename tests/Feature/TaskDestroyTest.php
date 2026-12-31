@@ -11,17 +11,20 @@ class TaskDestroyTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
     }
 
     public function test_only_the_specified_task_is_deleted(): void
     {
-        $task = Task::factory()->create();
-        $other = Task::factory()->create();
+        $task = Task::factory()->for($this->user)->create();
+        $other = Task::factory()->for($this->user)->create();
 
         $this->delete("/tasks/{$task->id}")->assertRedirect('/tasks');
 

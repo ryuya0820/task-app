@@ -1,4 +1,5 @@
 import mysql from 'mysql2/promise';
+import { taskUser } from './users.js';
 
 // compose.e2e.yaml の、E2E専用のDB
 async function withDb(callback) {
@@ -18,12 +19,19 @@ async function withDb(callback) {
 
 export const clearTasks = () => withDb((db) => db.query('TRUNCATE TABLE tasks'));
 
-export const addTask = ({ title, description = null, status = 'todo', priority = null, due_date = null, created_at = '2026-01-01 00:00:00' }) =>
+// owner は作成者。先に登録しておく
+export const addTask = ({ title, description = null, status = 'todo', priority = null, due_date = null, created_at = '2026-01-01 00:00:00', owner = taskUser }) =>
     withDb((db) =>
         db.execute(
-            'INSERT INTO tasks (title, description, status, priority, due_date, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [title, description, status, priority, due_date, created_at, created_at],
+            `INSERT INTO tasks (user_id, title, description, status, priority, due_date, created_at, updated_at)
+             VALUES ((SELECT id FROM users WHERE email = ?), ?, ?, ?, ?, ?, ?, ?)`,
+            [owner.email, title, description, status, priority, due_date, created_at, created_at],
         ),
     );
 
-export const clearUsers = () => withDb((db) => db.query('TRUNCATE TABLE users'));
+// タスクの作成者になっているユーザーは消せないので、タスクから消す
+export const clearUsers = () =>
+    withDb(async (db) => {
+        await db.query('DELETE FROM tasks');
+        await db.query('DELETE FROM users');
+    });

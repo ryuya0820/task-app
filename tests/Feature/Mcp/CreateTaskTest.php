@@ -4,6 +4,7 @@ namespace Tests\Feature\Mcp;
 
 use App\Mcp\Servers\TaskServer;
 use App\Mcp\Tools\CreateTask;
+use App\Mcp\Tools\ListTasks;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -14,6 +15,18 @@ use Tests\TestCase;
 class CreateTaskTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // 最初のユーザーではない人を指定し、指定した人が作成者になることを確かめる
+        User::factory()->create();
+        $this->user = User::factory()->create();
+        config(['services.task_mcp.user_email' => $this->user->email]);
+    }
 
     public function test_task_is_created_and_shown_on_the_index_page(): void
     {
@@ -26,9 +39,10 @@ class CreateTaskTest extends TestCase
         $this->assertDatabaseHas('tasks', ['title' => '買い物', 'description' => '牛乳を買う', 'status' => 'in_progress', 'priority' => 'high']);
         $this->assertSame('2026-02-03', $task->due_date->toDateString());
 
-        $this->actingAs(User::factory()->create())->get('/tasks')->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->user)->get('/tasks')->assertInertia(fn (Assert $page) => $page
             ->has('tasks', 1)
-            ->where('tasks.0.title', '買い物'));
+            ->where('tasks.0.title', '買い物')
+            ->where('tasks.0.can', ['update' => true, 'delete' => true]));
     }
 
     public function test_task_created_with_only_title_has_the_same_defaults_as_the_screen(): void
@@ -43,6 +57,26 @@ class CreateTaskTest extends TestCase
         TaskServer::tool(CreateTask::class, ['title' => " 買い物\n", 'description' => '0', 'priority' => '', 'due_date' => ' '])->assertOk();
 
         $this->assertDatabaseHas('tasks', ['title' => '買い物', 'description' => '0', 'priority' => null, 'due_date' => null]);
+    }
+
+    #[DataProvider('missingUsers')]
+    public function test_task_is_not_created_without_the_configured_user(?string $email): void
+    {
+        config(['services.task_mcp.user_email' => $email]);
+
+        $response = TaskServer::tool(CreateTask::class, ['title' => '買い物']);
+
+        $response->assertHasErrors()->assertSee('MCP_USER_EMAIL');
+        $this->assertDatabaseEmpty('tasks');
+        TaskServer::tool(ListTasks::class)->assertOk();
+    }
+
+    /**
+     * @return array<string, array{?string}>
+     */
+    public static function missingUsers(): array
+    {
+        return ['not set' => [null], 'empty' => [''], 'not registered' => ['nobody@example.com']];
     }
 
     /**
