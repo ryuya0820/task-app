@@ -15,11 +15,14 @@ class TaskStoreTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->actingAs(User::factory()->create());
+        $this->user = User::factory()->create();
+        $this->actingAs($this->user);
     }
 
     public function test_create_page_can_be_displayed(): void
@@ -62,6 +65,15 @@ class TaskStoreTest extends TestCase
             'priority' => null,
             'due_date' => null,
         ]);
+    }
+
+    public function test_owner_is_always_the_logged_in_user(): void
+    {
+        $other = User::factory()->create();
+
+        $this->post('/tasks', ['title' => '買い物', 'user_id' => $other->id])->assertRedirect('/tasks');
+
+        $this->assertSame($this->user->id, Task::sole()->user_id);
     }
 
     public function test_title_and_description_can_be_saved_at_max_length(): void

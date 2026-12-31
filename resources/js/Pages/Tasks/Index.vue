@@ -47,8 +47,13 @@ const destroy = (task) => {
                     <td class="py-3 pr-4 whitespace-nowrap">{{ priorityLabel(task.priority) }}</td>
                     <td class="py-3 pr-4 whitespace-nowrap">{{ task.due_date ?? 'なし' }}</td>
                     <td class="py-3 text-right whitespace-nowrap">
-                        <Link :href="`/tasks/${task.id}/edit`" class="text-blue-700 underline">編集</Link>
-                        <button type="button" class="ml-4 cursor-pointer text-red-700 underline" @click="destroy(task)">
+                        <Link v-if="task.can.update" :href="`/tasks/${task.id}/edit`" class="text-blue-700 underline">編集</Link>
+                        <button
+                            v-if="task.can.delete"
+                            type="button"
+                            class="ml-4 cursor-pointer text-red-700 underline"
+                            @click="destroy(task)"
+                        >
                             削除
                         </button>
                     </td>

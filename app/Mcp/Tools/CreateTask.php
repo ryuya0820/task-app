@@ -7,7 +7,7 @@ use App\Enums\TaskStatus;
 use App\Http\Requests\TaskRequest;
 use App\Mcp\Concerns\NormalizesInput;
 use App\Mcp\Servers\TaskServer;
-use App\Models\Task;
+use App\Models\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use Laravel\Mcp\Request;
@@ -25,13 +25,19 @@ class CreateTask extends Tool
 {
     use NormalizesInput;
 
-    public function handle(Request $request): ResponseFactory
+    public function handle(Request $request): ResponseFactory|Response
     {
+        $user = User::firstWhere('email', config('services.task_mcp.user_email'));
+
+        if ($user === null) {
+            return Response::error('タスクの作成者にするユーザーが見つかりません。.env の MCP_USER_EMAIL に登録済みのユーザーのメールアドレスを設定し、MCPをつなぎ直してください。');
+        }
+
         $this->normalize($request);
 
         // 入力の決まりは、画面からの登録と同じものを使う
         $rules = new TaskRequest;
-        $task = Task::create($request->validate($rules->rules(), $rules->messages()));
+        $task = $user->tasks()->create($request->validate($rules->rules(), $rules->messages()));
 
         // 状態を省略したときの初期値はDBが入れるので、読み直してから返す
         return Response::structured([

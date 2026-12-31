@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { addTask, clearTasks } from './db.js';
-import { authFile } from './users.js';
+import { authFile, register } from './users.js';
 
 // ログインした状態で始める
 test.use({ storageState: authFile });
@@ -153,6 +154,43 @@ test.describe('編集', () => {
 
         await page.goto('/tasks');
         await expectTasks(page, [['買い物', '進行中', '低', '2026-02-03']]);
+    });
+});
+
+test.describe('他人のタスク', () => {
+    test('一覧には出るが、編集と削除は作成者だけができる', async ({ page, browser }) => {
+        // もう1人のユーザーを、別のブラウザとして登録する
+        const otherContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        const otherPage = await otherContext.newPage();
+        const other = { name: '佐藤', email: `${randomUUID()}@example.com`, password: 'password123' };
+        await register(otherPage, other);
+        await expect(otherPage).toHaveURL('/tasks');
+        await otherPage.goto('/tasks/create');
+        await field.title(otherPage).fill('佐藤のタスク');
+        await otherPage.getByRole('button', { name: '登録' }).click();
+        const editUrl = await rowOf(otherPage, '佐藤のタスク').getByRole('link', { name: '編集' }).getAttribute('href');
+
+        await addTask({ title: '自分のタスク' });
+        await page.goto('/tasks');
+        await expect(rows(page)).toHaveCount(2);
+        await expect(rowOf(page, '自分のタスク').getByRole('link', { name: '編集' })).toBeVisible();
+        await expect(rowOf(page, '自分のタスク').getByRole('button', { name: '削除' })).toBeVisible();
+        await expect(rowOf(page, '佐藤のタスク').getByRole('link', { name: '編集' })).toHaveCount(0);
+        await expect(rowOf(page, '佐藤のタスク').getByRole('button', { name: '削除' })).toHaveCount(0);
+
+        // ボタンがなくても、URLを知っていれば開けてしまわないか
+        const response = await page.goto(editUrl);
+        expect(response.status()).toBe(403);
+
+        // 作成者は、編集も削除もできる
+        await rowOf(otherPage, '佐藤のタスク').getByRole('link', { name: '編集' }).click();
+        await field.title(otherPage).fill('佐藤の変更後');
+        await otherPage.getByRole('button', { name: '更新' }).click();
+        await expect(rowOf(otherPage, '佐藤の変更後')).toBeVisible();
+        otherPage.once('dialog', (dialog) => dialog.accept());
+        await rowOf(otherPage, '佐藤の変更後').getByRole('button', { name: '削除' }).click();
+        await expect(rows(otherPage)).toHaveCount(1);
+        await otherContext.close();
     });
 });
 

@@ -15,8 +15,8 @@ class GuestAccessTest extends TestCase
     #[DataProvider('taskPages')]
     public function test_guest_returns_to_the_requested_page_after_login(string $path): void
     {
-        Task::factory()->create(['id' => 1]);
         $user = User::factory()->create();
+        Task::factory()->for($user)->create(['id' => 1]);
 
         $this->get($path)->assertRedirect('/login');
 

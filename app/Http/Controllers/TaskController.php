@@ -8,18 +8,28 @@ use App\Http\Requests\TaskRequest;
 use App\Models\Task;
 use App\Services\PrioritySuggester;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class TaskController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         return Inertia::render('Tasks/Index', [
             'tasks' => Task::query()
                 ->latest()
                 ->latest('id')
-                ->get(['id', 'title', 'status', 'priority', 'due_date']),
+                ->get(['id', 'user_id', 'title', 'status', 'priority', 'due_date'])
+                ->map(fn (Task $task) => [
+                    ...$task->only(['id', 'title', 'status', 'priority']),
+                    'due_date' => $task->due_date?->format('Y-m-d'),
+                    // ボタンを出すかどうかだけに使う。実際に止めるのは routes/web.php の can
+                    'can' => [
+                        'update' => $request->user()->can('update', $task),
+                        'delete' => $request->user()->can('delete', $task),
+                    ],
+                ]),
             'statuses' => TaskStatus::options(),
             'priorities' => TaskPriority::options(),
         ]);
@@ -36,7 +46,7 @@ class TaskController extends Controller
 
     public function store(TaskRequest $request): RedirectResponse
     {
-        Task::create($request->validated());
+        $request->user()->tasks()->create($request->validated());
 
         return to_route('tasks.index');
     }

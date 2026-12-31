@@ -83,8 +83,10 @@ test('ログアウト後にブラウザの「戻る」を押しても、タス�
 
 test('ログインが切れた状態で削除すると、ログイン画面に移り、タスクは残る', async ({ page, context }) => {
     const user = newUser();
-    await addTask({ title: '買い物' });
     await register(page, user);
+    await expect(page).toHaveURL('/tasks');
+    await addTask({ title: '買い物', owner: user });
+    await page.reload();
     await expect(page.getByText('買い物')).toBeVisible();
 
     // 別のタブでログアウトする

@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A task management app built for learning: Laravel 13 + Vue (Inertia) + Docker, developed on WSL. Docs are in Japanese: `README.md` (overview, diagrams, startup, tests), `docs/aws.md` (Terraform, deploy, operations) and `docs/setup.md` (setting up a new PC).
 
-Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Tasks are deliberately not tied to users: every logged-in user sees and can edit all tasks.
+Routes return `Inertia::render('Name', props)`, which renders `resources/js/Pages/Name.vue` inside the single Blade template `resources/views/app.blade.php`. Tasks have CRUD (`TaskController`). Registration and login are hand-written on Laravel's `Auth` (`Http/Controllers/Auth`, no Fortify or starter kit), and all task routes require login. Every logged-in user sees all tasks, but only the creator (`tasks.user_id`) can edit or delete one: `TaskPolicy` decides, and the `can` middleware in `routes/web.php` enforces it before validation. `user_id` is deliberately not fillable; create tasks through `$user->tasks()`.
 
 `Services/PrioritySuggester` asks Ollama (on the host, `OLLAMA_URL`) for a task priority; the form fills in the answer but never saves it. An empty `OLLAMA_URL` hides the feature, which is how production runs. Tests never call the real Ollama: PHPUnit fakes HTTP, and the E2E image points to an unreachable URL.
 
-`routes/ai.php` registers a local (stdio) MCP server, `App\Mcp\Servers\TaskServer`, with tools to list and create tasks; `.mcp.json` lets Claude Code start it in the `app` container. It has no authentication, so never register it with `Mcp::web`. MCP input skips Laravel's trim/empty-to-null middleware, so tools normalize it themselves, and creation reuses `TaskRequest`'s rules.
+`routes/ai.php` registers a local (stdio) MCP server, `App\Mcp\Servers\TaskServer`, with tools to list and create tasks; `.mcp.json` lets Claude Code start it in the `app` container. It has no authentication (created tasks belong to the user in `MCP_USER_EMAIL`), so never register it with `Mcp::web`. MCP input skips Laravel's trim/empty-to-null middleware, so tools normalize it themselves, and creation reuses `TaskRequest`'s rules.
 
 ## Commands
 
