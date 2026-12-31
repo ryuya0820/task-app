@@ -10,6 +10,8 @@ Routes return `Inertia::render('Name', props)`, which renders `resources/js/Page
 
 `Services/PrioritySuggester` asks Ollama (on the host, `OLLAMA_URL`) for a task priority; the form fills in the answer but never saves it. An empty `OLLAMA_URL` hides the feature, which is how production runs. Tests never call the real Ollama: PHPUnit fakes HTTP, and the E2E image points to an unreachable URL.
 
+`routes/ai.php` registers a local (stdio) MCP server, `App\Mcp\Servers\TaskServer`, with tools to list and create tasks; `.mcp.json` lets Claude Code start it in the `app` container. It has no authentication, so never register it with `Mcp::web`. MCP input skips Laravel's trim/empty-to-null middleware, so tools normalize it themselves, and creation reuses `TaskRequest`'s rules.
+
 ## Commands
 
 PHP and Composer are deliberately not installed on the host. Run them in the `app` container; do not install PHP on the host.

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tasks": {
+      "command": "docker",
+      "args": ["compose", "exec", "-T", "app", "php", "artisan", "mcp:start", "tasks"]
+    }
+  }
+}
